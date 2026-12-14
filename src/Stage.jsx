@@ -20,9 +20,9 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { Art, Avatar, Arrows, Modal, Upload, useApp, go } from "./Common";
-import { profile, art, svg, reply, changeEra } from "./model";
+import { profile, art, svg, reply, changeEra, fields } from "./model";
 function TiltCard() {
-  const { c, d, look, update, open } = useApp(),
+  const { c, d, look, all, update, open } = useApp(),
     ref = useRef();
   useEffect(() => {
     const area = ref.current,
@@ -125,19 +125,66 @@ function TiltCard() {
       media.removeEventListener("change", reset);
     };
   }, []);
-  let portrait = c.id === "luna" && c.cover === art.luna ? art.close : c.cover;
+  const last = useRef({ c, look }),
+    [prior, keep] = useState(null);
+  React.useLayoutEffect(() => {
+    const old = last.current;
+    last.current = { c, look };
+    if (
+      old.c.id === c.id ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      keep(null);
+      return;
+    }
+    const delta = all.indexOf(c) - all.findIndex((a) => a.id === old.c.id);
+    keep({
+      ...old,
+      dir: (Math.abs(delta) === all.length - 1 ? -1 : 1) * Math.sign(delta),
+    });
+    const timer = setTimeout(() => keep(null), 260);
+    return () => clearTimeout(timer);
+  }, [c.id]);
+  function portrait(who, style, was = false) {
+    const src =
+      who.id === "luna" && who.cover === art.luna ? art.close : who.cover;
+    return (
+      <div
+        className={"cardArt" + (was ? " leaving" : prior ? " arriving" : "")}
+        key={who.id}
+        aria-hidden="true"
+        style={{
+          "--offset": (prior?.dir || 1) * 10 + "px",
+          "--scene": 'url("' + style.scene + '")',
+          "--hue": style.hue + "deg",
+        }}
+      >
+        <div className="far" />
+        <Art
+          src={src}
+          tile={who.tile}
+          alt={profile(who).name}
+          className="near"
+        />
+      </div>
+    );
+  }
   return (
     <div ref={ref} className="tilt">
       <div className="card">
-        <div className="far" />
-        <Art src={portrait} tile={c.tile} alt={d.name} className="near" />
+        {prior && portrait(prior.c, prior.look, true)}
+        {portrait(c, look)}
         <button
           className="enter"
           onClick={() => open("detail")}
           aria-label={"查看角色 " + d.name}
         >
-          <span>
-            <b>{d.name}</b>
+          <span
+            key={c.id}
+            className={prior ? "cardCaption" : ""}
+            title={[d.name, d.role].filter(Boolean).join(" · ")}
+          >
+            <b className={d.name.length > 10 ? "longName" : ""}>{d.name}</b>
             {d.role}
           </span>
           <i>
@@ -186,13 +233,12 @@ export function Home() {
         .includes(query.trim().toLowerCase())
     );
   });
-  useEffect(() => {
-    document
-      .querySelector(".thumbs .selected")
-      ?.scrollIntoView({ block: "nearest", inline: "center" });
-  }, [c.id]);
   const i = all.indexOf(c),
-    start = Math.max(0, Math.min(i - 4, all.length - 9));
+    max = Math.max(0, all.length - 9);
+  const [start, scroll] = useState(() => Math.min(max, Math.max(0, i - 4)));
+  React.useLayoutEffect(() => {
+    scroll((s) => (i < s ? i : i >= s + 9 ? i - 8 : s));
+  }, [i]);
   return (
     <main className="homeView">
       <Scene kind="homeBg" />
@@ -204,7 +250,7 @@ export function Home() {
         <button className="find" onClick={() => show("搜索角色")}>
           <Search size={18} />
           <span>搜索角色</span>
-          <small>⌘ K</small>
+          <small>{/Mac/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</small>
         </button>
         <button className="new" onClick={() => open("create")}>
           <Plus size={18} />
@@ -219,7 +265,7 @@ export function Home() {
         </button>
       </nav>
       <section className="hero">
-        <TiltCard key={c.id} />
+        <TiltCard />
         <Arrows onMove={cycle} />
       </section>
       <section className="shelf">
@@ -232,10 +278,32 @@ export function Home() {
             查看全部
           </button>
         </div>
+        {max > 0 && (
+          <div className="railNav">
+            <button
+              className="round"
+              disabled={!start}
+              aria-label="向前浏览角色"
+              onClick={() => scroll(Math.max(0, start - 8))}
+            >
+              <ArrowLeft size={18} />
+            </button>
+            <button
+              className="round"
+              disabled={start === max}
+              aria-label="向后浏览角色"
+              onClick={() => scroll(Math.min(max, start + 8))}
+            >
+              <ArrowRight size={18} />
+            </button>
+          </div>
+        )}
         <div className="thumbs">
           {all.slice(start, start + 9).map((x) => (
             <button
               key={x.id}
+              title={profile(x).name}
+              aria-pressed={x === c}
               className={x === c ? "selected" : ""}
               onClick={() => (x === c ? open("detail") : choose(x))}
               onDoubleClick={() => choose(x, { enter: true })}
@@ -248,7 +316,31 @@ export function Home() {
       </section>
       {panel && (
         <Modal title={panel} close={() => set("")} wide={panel !== "我的空间"}>
-          {panel === "我的空间" ? (
+          {panel === "产品优化记录" ? (
+            <div className="updates">
+              <small>2026.12.14　 ·　桌面版 v0.1.1</small>
+              <h3>让每一段设定都有去处</h3>
+              <p>
+                <b>写到一半，随时回来</b>
+                　设定和灵感在本标签页自动暂存。两个标签页同时修改同一项内容时，会保留冲突副本。
+              </p>
+              <p>
+                <b>更快找到角色</b>
+                　主卡平滑切换，头像保持原位。还没上传封面的角色，也有自己的星图。
+              </p>
+              <p>
+                <b>看清每一套造型</b>
+                　立绘按构图展示，换装时场景和色调一起切换。看完大图，回到之前的分类。
+              </p>
+              <p>
+                <b>从灵感到故事</b>
+                　归档后可直达新段落。对话时能看见刚发的话和角色的回应状态。
+              </p>
+              <button className="btn" onClick={() => show("我的空间")}>
+                返回我的空间
+              </button>
+            </div>
+          ) : panel === "我的空间" ? (
             <>
               <p>本机角色库 · {all.length} 位角色</p>
               <button
@@ -260,6 +352,13 @@ export function Home() {
               >
                 <Star size={16} />
                 我的收藏 · {all.filter((x) => x.fav).length}
+              </button>
+              <button
+                className="btn full release"
+                onClick={() => show("产品优化记录")}
+              >
+                <Clock size={16} />
+                产品优化记录 <small>v0.1.1</small>
               </button>
               <p className="sub">
                 数据保存在当前浏览器，清除站点数据会移除本地记录。请及时导出重要设定。
@@ -334,7 +433,9 @@ function Scene({ kind }) {
     <>
       {behind && (
         <div
-          className={kind + " behind"}
+          className={
+            kind + " behind" + (behind.fit === "bust" ? " closeScene" : "")
+          }
           style={{
             "--scene": 'url("' + behind.scene + '")',
             "--hue": behind.hue + "deg",
@@ -342,7 +443,7 @@ function Scene({ kind }) {
         />
       )}
       <div
-        className={kind}
+        className={kind + (look.fit === "bust" ? " closeScene" : "")}
         key={look.title + look.hue + look.scene.slice(-30)}
       />
     </>
@@ -351,23 +452,36 @@ function Scene({ kind }) {
 function Character() {
   const { look, d } = useApp();
   const last = useRef(look),
-    [old, previous] = useState(null);
+    [old, previous] = useState(null),
+    [reframing, reframe] = useState(false);
   React.useLayoutEffect(() => {
     const entry = last.current;
     last.current = look;
     if (
       entry === look ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
+    ) {
+      previous(null);
+      reframe(false);
       return;
+    }
+    reframe(entry.fit !== look.fit);
     previous(entry);
     const timer = setTimeout(() => previous(null), 310);
     return () => clearTimeout(timer);
   }, [look]);
+
   const actor = (l, prev) => (
     <div
       key={prev ? "previous" : l.title + d.name + l.image?.slice(-45)}
-      className={"actor " + l.fit + (prev ? " fading" : "")}
+      className={
+        "actor " +
+        l.fit +
+        (prev ? " fading" : "") +
+        (reframing ? " reframe" : "") +
+        (l.tile != null ? " tile" : "")
+      }
+      style={{ "--focus": (l.focus ?? 20) + "%" }}
       aria-hidden={prev}
     >
       <Art className="figure" src={l.image} tile={l.tile} alt={d.name} />
@@ -409,16 +523,23 @@ function LookForm({ close }) {
       image: null,
       tile: null,
       fit: "full",
+      focus: 20,
     });
   return (
     <Modal title="添加立绘" close={close}>
       <form
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           if (!value.image || !value.title.trim())
             return toast("请上传立绘并填写名称");
-          let next = { ...c, looks: [...c.looks, value] };
-          update(changeEra(next, { look: c.looks.length }));
+          const first = !look.image && c.looks.length === 1;
+          const next = {
+            ...c,
+            cover: c.cover || value.image,
+            looks: first ? [value] : [...c.looks, value],
+          };
+          if (!(await update(changeEra(next, { look: next.looks.length - 1 }))))
+            return;
           close();
         }}
       >
@@ -444,8 +565,28 @@ function LookForm({ close }) {
           className="sample"
           style={{ backgroundImage: "url(" + value.scene + ")" }}
         >
-          {value.image && <img src={value.image} alt="立绘预览" />}
+          {value.image && (
+            <img
+              className={value.fit}
+              style={{ objectPosition: "50% " + value.focus + "%" }}
+              src={value.image}
+              alt="立绘预览"
+            />
+          )}
         </div>
+        {value.fit !== "full" && (
+          <label className="line">
+            取景位置
+            <input
+              aria-label="取景位置"
+              type="range"
+              min="0"
+              max="100"
+              value={value.focus}
+              onChange={(e) => set({ ...value, focus: Number(e.target.value) })}
+            />
+          </label>
+        )}
         <div className="line">
           <label>
             主题色
@@ -466,15 +607,39 @@ function LookForm({ close }) {
               <option value="photo">肖像</option>
             </select>
           </label>
-          <button className="btn primary">保存并切换</button>
+          <button
+            className="btn primary"
+            disabled={!value.image || !value.title.trim()}
+          >
+            保存并切换
+          </button>
         </div>
       </form>
     </Modal>
   );
 }
 export function Detail() {
-  const { c, d, era, look, open, friends, choose, cycle } = useApp(),
-    [add, setAdd] = useState(false);
+  const { c, d, era, look, open, friends, choose, cycle, arg } = useApp(),
+    [add, setAdd] = useState(false),
+    [picker, pick] = useState(false);
+  const archiveField = arg?.startsWith("read-") ? arg.slice(5) : "";
+  const [reading, read] = useState("");
+  const field =
+    reading ||
+    (["story", "personality", "appearance"].includes(archiveField)
+      ? archiveField
+      : "");
+  const closeReader = () => {
+    read("");
+    if (archiveField) location.replace("#detail/" + c.id);
+  };
+  const previous = era.versions[1]?.data[field] || "";
+  const highlight =
+    field &&
+    field === archiveField &&
+    d[field].startsWith(previous) &&
+    d[field].length > previous.length;
+  const multi = c.looks.length > 1;
   const persona = d.personality.split(/[，。\n、,]/).filter(Boolean),
     looks =
       d.appearance === profileLuna
@@ -514,29 +679,41 @@ export function Detail() {
           我的角色
         </button>
         <div className="costume">
+          {multi && (
+            <button
+              className="round"
+              aria-label="上一套"
+              onClick={() => cycle(-1)}
+            >
+              <ArrowLeft size={18} />
+            </button>
+          )}
+          {multi ? (
+            <button onClick={() => pick(true)} title="查看全部形象">
+              {look.title}{" "}
+              <small>
+                {era.look + 1} / {c.looks.length}
+              </small>
+            </button>
+          ) : (
+            look.image && <span>{look.title}</span>
+          )}
+          {multi && (
+            <button
+              className="round"
+              aria-label="下一套"
+              onClick={() => cycle(1)}
+            >
+              <ArrowRight size={18} />
+            </button>
+          )}
           <button
-            className="round"
-            aria-label="上一套"
-            onClick={() => (c.looks.length > 1 ? cycle(-1) : setAdd(true))}
-          >
-            <ArrowLeft size={18} />
-          </button>
-          <button title="添加立绘" onClick={() => setAdd(true)}>
-            {look.title}
-          </button>
-          <button
-            className="round"
-            aria-label="下一套"
-            onClick={() => (c.looks.length > 1 ? cycle(1) : setAdd(true))}
-          >
-            <ArrowRight size={18} />
-          </button>
-          <button
-            className="round addLook"
+            className={multi ? "round addLook" : "btn firstLook"}
             onClick={() => setAdd(true)}
             aria-label="添加立绘"
           >
             <Plus size={16} />
+            {!multi && (look.image ? "添加立绘" : "添加第一张立绘")}
           </button>
         </div>
       </div>
@@ -561,15 +738,21 @@ export function Detail() {
             ))}
           </div>
         </div>
-        <div className="line title">
+        <div
+          className={
+            "line title" +
+            (d.name.length > 10 || d.role.length > 12 ? " stacked" : "")
+          }
+        >
           <h1
+            title={d.name}
             style={{
-              fontSize: d.name.length > 11 ? 32 : d.name.length > 6 ? 49 : 70,
+              fontSize: d.name.length > 11 ? 34 : d.name.length > 6 ? 49 : 70,
             }}
           >
             {d.name}
           </h1>
-          <span>✦ {d.role}</span>
+          {d.role && <span title={d.role}>✦ {d.role}</span>}
           <button onClick={() => open("eras")}>
             <img src={svg.active} alt="" />
             {era.label}
@@ -590,21 +773,40 @@ export function Detail() {
               岁
             </div>
           </button>
-          <button className="personality" onClick={() => edit("personality")}>
+          <button
+            className="personality"
+            onClick={() =>
+              d.personality ? read("personality") : edit("personality")
+            }
+          >
             <small>性格</small>
-            <strong>{persona[0] || "待填写"}</strong>
-            <span>{persona.slice(1).join("，")}</span>
+            {persona[0]?.length > 7 ? (
+              <span className="traitSummary">{d.personality}</span>
+            ) : (
+              <>
+                <strong>{persona[0] || "待填写"}</strong>
+                <span>{persona.slice(1).join("，")}</span>
+              </>
+            )}
           </button>
-          <button className="appearance" onClick={() => edit("appearance")}>
+          <button
+            className="appearance"
+            onClick={() =>
+              d.appearance ? read("appearance") : edit("appearance")
+            }
+          >
             <Art src={c.id === "luna" ? art.eye : c.cover} tile={c.tile} />
             <small>外貌</small>
             {(looks.length ? looks : ["待填写"]).slice(0, 3).map((v, i) => (
               <span key={i}>{v}</span>
             ))}
           </button>
-          <button className="story" onClick={() => edit("story")}>
+          <button
+            className="story"
+            onClick={() => (d.story ? read("story") : edit("story"))}
+          >
             <div className="storyCover" />
-            <h3>角色经历</h3>
+            <h3>角色经历 {d.story && <small>阅读全文 ↗</small>}</h3>
             <p>{d.story || "记录角色的第一段经历…"}</p>
           </button>
         </div>
@@ -648,6 +850,62 @@ export function Detail() {
           ))}
         </div>
       </section>
+      {field && (
+        <Modal wide title={fields[field]} close={closeReader}>
+          <div className="line">
+            <small>
+              {d.name}　·　{era.label}
+            </small>
+            <button
+              className="btn"
+              onClick={() => {
+                read("");
+                edit(field);
+              }}
+            >
+              编辑{fields[field]}
+            </button>
+          </div>
+          <div className="reading">
+            {highlight ? (
+              <>
+                {previous}
+                <mark
+                  ref={(el) => {
+                    if (el)
+                      requestAnimationFrame(() =>
+                        el.scrollIntoView({ block: "nearest" }),
+                      );
+                  }}
+                >
+                  {d[field].slice(previous.length)}
+                </mark>
+              </>
+            ) : (
+              d[field]
+            )}
+          </div>
+        </Modal>
+      )}
+      {picker && (
+        <Modal title="选择形象" close={() => pick(false)}>
+          <div className="looks">
+            {c.looks.map((l, i) => (
+              <button
+                key={i}
+                aria-pressed={era.look === i}
+                onClick={() => {
+                  pick(false);
+                  choose(c, { outfit: i });
+                }}
+              >
+                <Art src={l.image} tile={l.tile} alt={l.title} />
+                {l.title}
+              </button>
+            ))}
+          </div>
+        </Modal>
+      )}
       {add && <LookForm close={() => setAdd(false)} />}
     </main>
   );
@@ -657,8 +915,34 @@ export function Chat() {
   const { d, c, update, open } = useApp(),
     [hidden, hide] = useState(false),
     [history, show] = useState(false),
+    [closing, setClosing] = useState(false),
+    [echo, setEcho] = useState(""),
     [text, set] = useState(c.draft),
     [busy, wait] = useState(false);
+  const historyButton = useRef(),
+    replyTimer = useRef(),
+    echoTimer = useRef(),
+    exitTimer = useRef();
+  useEffect(
+    () => () => {
+      [replyTimer, echoTimer, exitTimer].forEach((ref) =>
+        clearTimeout(ref.current),
+      );
+    },
+    [],
+  );
+  function dismiss() {
+    if (closing) return;
+    setClosing(true);
+    exitTimer.current = setTimeout(
+      () => {
+        show(false);
+        setClosing(false);
+        requestAnimationFrame(() => historyButton.current?.focus());
+      },
+      matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160,
+    );
+  }
   const messages = c.chat,
     last = messages.at(-1),
     end = useRef(),
@@ -692,7 +976,7 @@ export function Chat() {
   useEffect(() => {
     const key = (e) => {
       if (e.key === "Escape") {
-        if (history) show(false);
+        if (history) dismiss();
         else if (hidden) {
           hide(false);
           requestAnimationFrame(() => button.current?.focus());
@@ -701,7 +985,7 @@ export function Chat() {
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [history, hidden]);
+  }, [history, hidden, closing]);
   function send(e) {
     e.preventDefault();
     let content = text.trim();
@@ -719,7 +1003,10 @@ export function Chat() {
       ],
     });
     wait(true);
-    setTimeout(() => wait(false), 530);
+    clearTimeout(echoTimer.current);
+    setEcho(content);
+    replyTimer.current = setTimeout(() => wait(false), 650);
+    echoTimer.current = setTimeout(() => setEcho(""), 4200);
   }
   return (
     <main className={"chatView " + (hidden ? "quiet" : "")}>
@@ -732,7 +1019,11 @@ export function Chat() {
             返回档案
           </button>
           <div>
-            <button className="round" onClick={() => show(true)}>
+            <button
+              ref={historyButton}
+              className="round"
+              onClick={() => show(true)}
+            >
               <Clock size={18} />
               对话记录
             </button>
@@ -743,13 +1034,25 @@ export function Chat() {
           </div>
         </header>
         <section>
+          {echo && (
+            <div className="echo" key={messages.length} title={echo}>
+              我　·　{echo}
+            </div>
+          )}
           <h2>
             {d.name} <small>本地模拟</small>
           </h2>
           <p key={messages.length} aria-live="polite">
-            {busy
-              ? "…"
-              : last?.text || "你好，我是" + d.name + "。今天想聊什么？"}
+            {busy ? (
+              <span className="thinking">
+                正在回应
+                <i />
+                <i />
+                <i />
+              </span>
+            ) : (
+              last?.text || "你好，我是" + d.name + "。今天想聊什么？"
+            )}
           </p>
           <form onSubmit={send}>
             <input
@@ -777,7 +1080,10 @@ export function Chat() {
         />
       )}
       {history && (
-        <div className="scrim" onClick={() => show(false)}>
+        <div
+          className={"scrim" + (closing ? " closing" : "")}
+          onClick={dismiss}
+        >
           <aside
             role="dialog"
             aria-label="对话记录"
@@ -788,7 +1094,7 @@ export function Chat() {
               <button
                 className="round"
                 autoFocus
-                onClick={() => show(false)}
+                onClick={dismiss}
                 aria-label="关闭"
               >
                 <X />

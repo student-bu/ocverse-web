@@ -1,3 +1,4 @@
+import { useDraft } from "./Drafts";
 import React, { useState, useEffect } from "react";
 import {
   ArrowLeft,
@@ -37,8 +38,8 @@ import {
 export function Editor() {
   const { page, all, arg, c, d, look, update, open, toast } = useApp(),
     fresh = page === "create";
-  const [form, set] = useState(
-    fresh
+  const draft = useDraft(fresh ? "create" : "profile:" + c.id + ":" + c.era, {
+    form: fresh
       ? {
           name: "",
           world: "月港纪事",
@@ -49,11 +50,16 @@ export function Editor() {
           story: "",
         }
       : d,
-  );
-  const [cover, pick] = useState(fresh ? null : c.cover),
-    [check, toggle] = useState(true);
+    cover: fresh ? null : c.cover,
+    check: true,
+  });
+  if (draft.loading) return null;
+  const { form, cover, check } = draft.value,
+    set = (form) => draft.patch({ form }),
+    pick = (cover) => draft.patch({ cover }),
+    toggle = (check) => draft.patch({ check });
   const tile = !fresh && cover === c.cover ? c.tile : null;
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     const data = Object.fromEntries(
       Object.entries(form).map(([k, v]) => [k, v.trim()]),
@@ -98,7 +104,8 @@ export function Editor() {
       if (changed.length)
         next = revision(next, data, "更新" + changed.join("、"));
     }
-    update(next);
+    if (!(await update(next))) return;
+    draft.clear();
     go("detail", next.id);
     toast(fresh ? "角色已创建" : "设定已保存");
   }
@@ -106,6 +113,7 @@ export function Editor() {
     <Page
       title={fresh ? "新建角色" : "编辑设定"}
       hide={fresh}
+      action={draft.notice}
       back={fresh ? "home" : "detail"}
     >
       <form onSubmit={submit} className="split editor">
@@ -131,7 +139,7 @@ export function Editor() {
                 maxLength: {
                   age: 5,
                   name: 24,
-                  role: 24,
+                  role: 48,
                   world: 25,
                   story: 6000,
                   personality: 1500,
@@ -198,6 +206,12 @@ function Category({ value, onChange }) {
     </select>
   );
 }
+function archiveNotice(toast, c, idea) {
+  const field = categories[idea.cat];
+  toast("已写入" + period(c).label + " · " + fields[field], () =>
+    go("detail", c.id, "read-" + field),
+  );
+}
 export function Ideas() {
   const { c, d, open, update, toast, era } = useApp();
   const [tab, set] = useState("待归档"),
@@ -210,9 +224,8 @@ export function Ideas() {
     );
   const items = filtered(tab);
   if (!recent) items.reverse();
-  function save(i) {
-    update(archive(c, i));
-    toast("已写入" + era.label + " · " + fields[categories[i.cat]]);
+  async function save(i) {
+    if (await update(archive(c, i))) archiveNotice(toast, c, i);
   }
   return (
     <Page
@@ -320,18 +333,28 @@ function lookOf(c) {
 export function IdeaForm() {
   const { open, c, arg, look, update, toast } = useApp(),
     old = c.ideas.find((i) => i.id === arg && !i.archived);
-  const [title, setTitle] = useState(old?.title || ""),
-    [content, setText] = useState(old?.content || ""),
-    [src, setSrc] = useState(old?.src || look.scene),
-    [link, setLink] = useState(old?.link || ""),
-    [add, toggle] = useState(!!old?.link),
-    [cat, setCat] = useState(old?.cat || "");
+  const draft = useDraft("idea:" + c.id + ":" + c.era + ":" + (arg || "new"), {
+    title: old?.title || "",
+    content: old?.content || "",
+    src: old?.src || look.scene,
+    link: old?.link || "",
+    add: !!old?.link,
+    cat: old?.cat || "",
+  });
+  if (draft.loading) return null;
+  const { title, content, src, link, add, cat } = draft.value,
+    setTitle = (title) => draft.patch({ title }),
+    setText = (content) => draft.patch({ content }),
+    setSrc = (src) => draft.patch({ src }),
+    setLink = (link) => draft.patch({ link }),
+    toggle = (add) => draft.patch({ add }),
+    setCat = (cat) => draft.patch({ cat });
   let suggestion = /衣|发|眼|耳坠|服|外貌|配色/.test(title + content)
     ? "外貌"
     : /性格|害怕|喜欢|讨厌|脾气/.test(title + content)
       ? "性格"
       : "故事线";
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return toast("请填写灵感标题和内容");
     if (add && link && !/^https?:\/\//i.test(link.trim()))
@@ -345,16 +368,25 @@ export function IdeaForm() {
       link: add ? link.trim() : "",
     };
     const arch = e.nativeEvent.submitter?.value === "yes";
-    update(
-      arch
-        ? archive(c, idea)
-        : { ...c, ideas: [idea, ...c.ideas.filter((i) => i.id !== idea.id)] },
-    );
+    if (
+      !(await update(
+        arch
+          ? archive(c, idea)
+          : { ...c, ideas: [idea, ...c.ideas.filter((i) => i.id !== idea.id)] },
+      ))
+    )
+      return;
+    draft.clear();
     open("ideas");
-    toast(arch ? "灵感已写入当前档案" : "已存入待归档");
+    if (arch) archiveNotice(toast, c, idea);
+    else toast("已存入待归档");
   }
   return (
-    <Page title={old ? "编辑灵感" : "新建灵感"} back="ideas">
+    <Page
+      title={old ? "编辑灵感" : "新建灵感"}
+      back="ideas"
+      action={draft.notice}
+    >
       <form onSubmit={submit} className="split newIdea">
         <section className="panel padded">
           <Art src={src} className="ideaCover" alt="素材预览" />
@@ -425,11 +457,21 @@ export function IdeaForm() {
     </Page>
   );
 }
+const galleryTags = ["全部", "立绘", "表情", "服装", "侧颜", "其他"];
 export function Gallery() {
   const { c, open, update, toast } = useApp(),
-    [tag, set] = useState("全部"),
+    [tag, set] = useState(() => galleryTags[history.state?.filter] || "全部"),
     [pic, edit] = useState(null);
-  const tags = ["立绘", "表情", "服装", "侧颜", "其他"];
+  const tags = galleryTags.slice(1);
+  React.useLayoutEffect(() => {
+    if (history.state?.top) window.scrollTo(0, history.state.top);
+  }, []);
+
+  function showPicture(index) {
+    const filter = galleryTags.indexOf(tag);
+    history.replaceState({ filter, top: window.scrollY }, "");
+    open("view", index + "-g" + filter);
+  }
   return (
     <Page
       title="角色设定图"
@@ -463,7 +505,7 @@ export function Gallery() {
               <button
                 className="panel"
                 key={p.id}
-                onClick={() => open("view", String(i))}
+                onClick={() => showPicture(i)}
               >
                 <Art src={p.src} alt={p.tag} />
                 <div>
@@ -521,19 +563,26 @@ export function Gallery() {
   );
 }
 export function Viewer() {
-  const { open, c, arg } = useApp(),
-    pics = c.pics,
-    index = pics[Number(arg)] ? Number(arg) : 0,
+  const { c, arg = "" } = useApp();
+  const [raw, filter] = arg.split("-g");
+  const tag = galleryTags[filter];
+  const pics = c.pics.filter((p) => !tag || tag === "全部" || p.tag === tag);
+  const index = Math.max(0, pics.indexOf(c.pics[Number(raw)])),
     p = pics[index];
+  function close() {
+    if (history.state?.fromApp) history.back();
+    else location.replace(tag ? "#gallery/" + c.id : "#detail/" + c.id);
+  }
   function move(n) {
-    if (pics.length)
-      location.replace(
-        "#view/" + c.id + "/" + ((n + pics.length) % pics.length),
-      );
+    if (pics.length <= 1) return;
+    const next = c.pics.indexOf(pics[(n + pics.length) % pics.length]);
+    const state = history.state;
+    location.replace("#view/" + c.id + "/" + next + (tag ? "-g" + filter : ""));
+    history.replaceState(state, "");
   }
   useEffect(() => {
     const key = (e) => {
-      if (e.key === "Escape") open("gallery");
+      if (e.key === "Escape") close();
       if (e.key === "ArrowLeft") move(index - 1);
       if (e.key === "ArrowRight") move(index + 1);
     };
@@ -544,9 +593,9 @@ export function Viewer() {
   return (
     <main className="viewer">
       <header className="line">
-        <button className="btn" onClick={() => open("gallery")}>
+        <button className="btn" onClick={close}>
           <ArrowLeft size={18} />
-          返回图集
+          {tag ? "返回图集" : "返回档案"}
         </button>
         <span>
           {p.tag}　{index + 1} / {pics.length}

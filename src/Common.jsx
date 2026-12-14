@@ -19,6 +19,7 @@ export const context = createContext(null);
 export const useApp = () => useContext(context);
 export const go = (page = "home", id = "", arg = "") => {
   location.hash = [page, id, arg].filter(Boolean).join("/");
+  if (page === "view") history.replaceState({ fromApp: true }, "");
 };
 function save(key, data) {
   return new Promise((ok, no) => {
@@ -36,6 +37,60 @@ export function read(key) {
   });
 }
 export { save };
+function Constellation({ name }) {
+  const seed = Array.from(name).reduce(
+    (n, c) => (Math.imul(n, 31) + c.codePointAt(0)) >>> 0,
+    13,
+  );
+  const points = Array.from({ length: 7 }, (_, i) => {
+    const angle = (i * 2 * Math.PI) / 7 + ((seed % 180) * Math.PI) / 180;
+    const radius = 30 + ((seed >>> (i * 3)) % 11);
+    return [50 + Math.cos(angle) * radius, 50 + Math.sin(angle) * radius];
+  });
+  return (
+    <span className="monogram" style={{ "--tint": (seed * 137) % 360 }}>
+      <svg aria-hidden="true" viewBox="0 0 100 100" fill="none">
+        <circle
+          cx="50"
+          cy="50"
+          r="42"
+          stroke="currentColor"
+          strokeWidth=".22"
+        />
+        <circle
+          cx="50"
+          cy="50"
+          r="46"
+          stroke="currentColor"
+          strokeDasharray=".4 3"
+          strokeWidth=".5"
+        />
+        <polyline
+          points={points.join(" ")}
+          stroke="currentColor"
+          strokeWidth=".4"
+        />
+        {points.map(([x, y], i) => (
+          <path
+            key={i}
+            transform={
+              "translate(" +
+              x +
+              " " +
+              y +
+              ") scale(" +
+              (i % 3 === 0 ? 1.3 : 0.6) +
+              ")"
+            }
+            d="M0-3 Q.3-.4 2.6 0 Q.3.4 0 3 Q-.3.4-2.6 0 Q-.3-.4 0-3"
+            fill="currentColor"
+          />
+        ))}
+      </svg>
+      <b>{Array.from(name)[0] || "✦"}</b>
+    </span>
+  );
+}
 export function Art({ src, tile, alt = "", className = "", ...rest }) {
   return (
     <span className={"art " + className} {...rest}>
@@ -56,7 +111,7 @@ export function Art({ src, tile, alt = "", className = "", ...rest }) {
           }
         />
       ) : (
-        <span className="monogram">{alt[0] || "✦"}</span>
+        <Constellation name={alt} />
       )}
     </span>
   );

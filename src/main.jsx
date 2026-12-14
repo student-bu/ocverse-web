@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { profile, period, changeEra, seed } from "./model";
-import { context, dbRequest as request, go, read, save } from "./Common";
+import { context, dbRequest as request, go, Modal } from "./Common";
+import { commitLibrary, mergeCharacter, same } from "./library";
 import { Home, Detail, Chat } from "./Stage";
 import {
   Editor,
@@ -19,6 +20,7 @@ import "@fontsource/inter/latin-600.css";
 import "@fontsource/eb-garamond/latin-400.css";
 import "./style.css";
 import "./studio.css";
+import "./desktop.css";
 
 const screens = {
   home: Home,
@@ -45,6 +47,7 @@ function App({ initial }) {
     [all, setAll] = useState(initial),
     [message, setMessage] = useState(""),
     [fault, failure] = useState(false),
+    [conflict, setConflict] = useState(null),
     [scale, resize] = useState(1);
   const dbState = useRef(initial),
     timer = useRef(),
@@ -57,22 +60,44 @@ function App({ initial }) {
     era = period(c),
     look = c.looks[era.look] || c.looks[0],
     Screen = screens[page];
-  const toast = (m) => {
+  const toast = (m, action) => {
     clearTimeout(timer.current);
-    setMessage(m);
-    timer.current = setTimeout(() => setMessage(""), 3200);
+    setMessage({ m, action });
+    timer.current = setTimeout(() => setMessage(""), action ? 6500 : 3200);
   };
-  function update(next) {
+  const pending = useRef(0);
+  async function update(next) {
     const list = dbState.current;
-    let updated = list.some((x) => x.id === next.id)
-      ? list.map((x) => (x.id === next.id ? next : x))
+    const base = list.find((x) => x.id === next.id);
+    const updated = base
+      ? list.map((x) => (x === base ? next : x))
       : [next, ...list];
-    setAll(updated);
+    const ticket = ++pending.current;
     dbState.current = updated;
-    save("characters", updated).then(
-      () => failure(false),
-      () => failure(true),
-    );
+    setAll(updated);
+    try {
+      const result = await commitLibrary(request.result, (stored) =>
+        mergeCharacter(stored || [], base, next),
+      );
+      if (ticket === pending.current) {
+        const sorted = result.list.map((x) => {
+          const local = updated.find((y) => y.id === x.id);
+          return same(local, x) ? local : x;
+        });
+        dbState.current = sorted;
+        setAll(sorted);
+        failure(false);
+      }
+      if (result.copy) setConflict(result.copy);
+      return true;
+    } catch {
+      failure(true);
+      if (ticket === pending.current) {
+        dbState.current = list;
+        setAll(list);
+      }
+      return false;
+    }
   }
   function open(p = "detail", a = "") {
     go(p, p === "home" || p === "create" ? "" : c.id, a);
@@ -136,7 +161,8 @@ function App({ initial }) {
     }
     if (request !== serial) return;
     pos.current = null;
-    if (updated !== target) update(updated);
+    if (updated !== target && !(await update(updated))) return;
+    if (request !== serial) return;
     focusOn(target.id);
     if (enter) go("detail", target.id);
   };
@@ -215,13 +241,41 @@ function App({ initial }) {
               page +
               (page === "home" || page === "detail" || page === "view"
                 ? ""
-                : id || "")
+                : (id || "") +
+                  (page === "idea" || page === "edit" ? arg || "" : ""))
             }
           />
         </div>
+        {conflict && (
+          <Modal title="已保留两个版本" close={() => setConflict(null)}>
+            <p>
+              另一个标签页也修改了同一份资料。本次修改已保存，先前的版本另存为「
+              {profile(conflict).name}」，可以在角色库中查看。
+            </p>
+            <button
+              className="btn primary"
+              onClick={() => {
+                go("detail", conflict.id);
+                setConflict(null);
+              }}
+            >
+              查看副本
+            </button>
+          </Modal>
+        )}
         {message && (
           <div role="status" className="toast">
-            {message}
+            {message.m}
+            {message.action && (
+              <button
+                onClick={() => {
+                  setMessage("");
+                  message.action();
+                }}
+              >
+                查看写入处 <span>↗</span>
+              </button>
+            )}
           </div>
         )}
         {fault && (
@@ -241,11 +295,9 @@ const fail = () =>
 request.onerror = fail;
 request.onsuccess = async () => {
   try {
-    let initial = await read("characters");
-    if (!initial) {
-      initial = seed();
-      await save("characters", initial);
-    }
+    const { list: initial } = await commitLibrary(request.result, (stored) => ({
+      list: stored || seed(),
+    }));
     root.render(<App initial={initial} />);
   } catch {
     fail();

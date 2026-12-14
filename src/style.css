@@ -387,7 +387,6 @@ textarea {
   touch-action: pan-y;
   user-select: none;
   perspective: 1000px;
-  animation: appear 0.28s;
 }
 .card {
   --x: 0;

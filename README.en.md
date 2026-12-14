@@ -8,6 +8,8 @@
 
 **OCverse is a private studio for original characters.** Keep portraits, outfit references, and scraps of story in one place. Give each chapter of a character’s life its own profile, then choose what to share with an artist, a friend, or a co-writer.
 
+> **Desktop v0.1.1** · Pick up drafts where you left off, keep your place in the character strip, and jump straight to a newly filed idea. [See 12 changes and before-and-after screenshots (Chinese)](docs/changes.md)
+
 ## Who takes the lead tonight?
 
 Choose a portrait from the row below the main card. Move your pointer across the card to see the foreground and background shift, then open the character’s profile. Press `⌘ K` or `Ctrl K` to find someone by name, title, or world.
@@ -42,7 +44,7 @@ Is that a personality trait or the start of a scene? Save the thought to Luna’
 
 ## Run locally
 
-Version **v0.1.0** includes nine sample characters. The **app interface is in Simplified Chinese**. No account or API key is required to run it. Dialogue uses simulated replies, and simple local rules suggest categories and flag a few profile conflicts. No online model is connected.
+Version **v0.1.1** includes nine sample characters. The **app interface is in Simplified Chinese**. No account or API key is required to run it. Dialogue uses simulated replies, and simple local rules suggest categories and flag a few profile conflicts. No online model is connected.
 
 Install Node.js 22.12 or later. You’ll need access to this private repository to clone it.
 
@@ -69,6 +71,6 @@ Open [OCverse](http://127.0.0.1:5186/) and select Luna. Open **灵感库** (Insp
 
 ## Data and privacy
 
-**Your work stays in this browser.** Use the same browser, host, and port to return to your data. There’s no cloud sync. Clearing site data removes your records. Edit in one tab and export important material regularly. Exports leave out drafts, conversations, and revision history, so they can’t restore a complete library.
+**Your work stays in this browser.** Use the same browser, host, and port to return to your data. There’s no cloud sync. Clearing site data removes your records. Profile and idea drafts survive navigation and reloads in the same tab. Save them before closing the tab. Conflicting edits are kept as a separate copy. Export important work regularly. Exports leave out drafts, conversations, and revision history, so they can’t restore a complete library.
 
 Local preview links work only in the same browser. Downloaded HTML pages can be opened offline and cannot be revoked once sent. Review the text and artwork before sharing.
