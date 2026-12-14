@@ -1,3 +1,4 @@
+import { hasTransparentBackground } from "./transparent";
 import { useDraft } from "./Drafts";
 import React, { useState, useEffect } from "react";
 import {
@@ -80,6 +81,10 @@ export function Editor() {
     const changed = Object.keys(fields)
       .filter((k) => d[k] !== data[k])
       .map((k) => fields[k]);
+    const useCover =
+      cover &&
+      (fresh || !look.image) &&
+      (await hasTransparentBackground(cover));
     let next;
     if (fresh) {
       next = createCharacter(data, cover, [
@@ -88,18 +93,15 @@ export function Editor() {
           tone: "#c1adff",
           hue: 0,
           scene: art.port,
-          image: cover,
-          fit: "photo",
+          image: useCover ? cover : null,
+          fit: "full",
         },
       ]);
     } else {
       next = { ...c, cover, tile };
-      if (
-        cover &&
-        (!look.image || (look.fit === "photo" && look.image === c.cover))
-      )
+      if (useCover)
         next.looks = c.looks.map((l) =>
-          l === look ? { ...l, image: cover, tile } : l,
+          l === look ? { ...l, image: cover, fit: "full", tile: null } : l,
         );
       if (changed.length)
         next = revision(next, data, "更新" + changed.join("、"));

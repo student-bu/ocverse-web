@@ -117,55 +117,8 @@
 .who .monogram svg {
   display: none;
 }
-/* Framing */
+/* Character transitions. The artwork itself supplies the silhouette. */
 @media (min-width: 960px) {
-  .stage .actor.bust {
-    width: 608px;
-    left: 41px;
-    top: -4px;
-    height: 864px;
-    mask-image:
-      linear-gradient(black 66%, transparent 99%),
-      linear-gradient(90deg, transparent, black 10% 90%, transparent);
-    mask-composite: intersect;
-    border-radius: 0;
-  }
-  .stage .actor.bust img,
-  .stage .actor.photo img,
-  .chatView .actor.photo img {
-    object-position: 50% var(--focus);
-  }
-  .stage .actor.photo,
-  .chatView .actor.photo {
-    mask: none;
-    overflow: hidden;
-    border-radius: 48% 48% 30px 30px;
-    box-shadow:
-      0 0 0 1px #fff4,
-      0 0 0 8px #12112666,
-      0 0 0 9px var(--faint),
-      0 16px 85px #07091ccb;
-  }
-  .stage .actor.photo {
-    top: 117px;
-    left: 120px;
-    width: 452px;
-    height: 616px;
-  }
-  .stage .actor.tile {
-    top: 148px;
-    left: 145px;
-    width: 400px;
-    height: 536px;
-  }
-  .actor.tile img {
-    object-fit: fill;
-  }
-  .chatView .actor.photo {
-    top: 9%;
-    width: min(50vw, 48vh);
-    height: 66vh;
-  }
   .stage .actor.reframe.fading {
     animation: fadeout 0.155s ease-in forwards;
   }
@@ -318,15 +271,8 @@
 }
 .sample img.photo,
 .sample img.bust {
-  object-fit: cover;
-  width: 162px;
-  border-radius: 16px;
-}
-.sample img.photo {
-  border-radius: 48% 48% 10px 10px;
-}
-.sample img.bust {
-  width: 157px;
+  object-fit: contain;
+  width: 170px;
 }
 .dialogBody input[type="range"] {
   flex: 1;

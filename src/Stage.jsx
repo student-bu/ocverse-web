@@ -20,7 +20,16 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { Art, Avatar, Arrows, Modal, Upload, useApp, go } from "./Common";
-import { profile, art, svg, reply, changeEra, fields } from "./model";
+import {
+  profile,
+  art,
+  svg,
+  reply,
+  changeEra,
+  fields,
+  stageLook,
+} from "./model";
+import { hasTransparentBackground } from "./transparent";
 function TiltCard() {
   const { c, d, look, all, update, open } = useApp(),
     ref = useRef();
@@ -318,7 +327,7 @@ export function Home() {
         <Modal title={panel} close={() => set("")} wide={panel !== "我的空间"}>
           {panel === "产品优化记录" ? (
             <div className="updates">
-              <small>2026.12.14　 ·　桌面版 v0.1.1</small>
+              <small>2026.12.14　 ·　桌面版 v0.1.2</small>
               <h3>让每一段设定都有去处</h3>
               <p>
                 <b>写到一半，随时回来</b>
@@ -330,7 +339,7 @@ export function Home() {
               </p>
               <p>
                 <b>看清每一套造型</b>
-                　立绘按构图展示，换装时场景和色调一起切换。看完大图，回到之前的分类。
+                　角色立绘独立于背景，换装时场景和色调一起切换。看完大图，回到之前的分类。
               </p>
               <p>
                 <b>从灵感到故事</b>
@@ -358,7 +367,7 @@ export function Home() {
                 onClick={() => show("产品优化记录")}
               >
                 <Clock size={16} />
-                产品优化记录 <small>v0.1.1</small>
+                产品优化记录 <small>v0.1.2</small>
               </button>
               <p className="sub">
                 数据保存在当前浏览器，清除站点数据会移除本地记录。请及时导出重要设定。
@@ -449,6 +458,45 @@ function Scene({ kind }) {
     </>
   );
 }
+// Old uploads may be opaque covers. Check those before showing any pixels on stage.
+function Figure({ look, name, leaving, reframing }) {
+  const src = look.image;
+  const [checked, accept] = useState(null);
+  const localUpload = src?.startsWith("data:");
+  useEffect(() => {
+    if (!localUpload) return;
+    let active = true;
+    hasTransparentBackground(src).then((valid) => {
+      if (active) accept(valid ? src : false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [src, localUpload]);
+  if (!src || (localUpload && checked !== src)) {
+    if (leaving || (src && checked !== false)) return null;
+    return (
+      <span className="figureHint">
+        {src ? "这张图带有背景，请在档案中添加透明立绘" : "尚未添加透明立绘"}
+      </span>
+    );
+  }
+  return (
+    <img
+      src={src}
+      draggable={false}
+      alt={name}
+      aria-hidden={leaving}
+      style={{ "--focus": (look.focus ?? 20) + "%" }}
+      className={
+        "actor " +
+        look.fit +
+        (leaving ? " fading" : "") +
+        (reframing ? " reframe" : "")
+      }
+    />
+  );
+}
 function Character() {
   const { look, d } = useApp();
   const last = useRef(look),
@@ -472,20 +520,13 @@ function Character() {
   }, [look]);
 
   const actor = (l, prev) => (
-    <div
+    <Figure
       key={prev ? "previous" : l.title + d.name + l.image?.slice(-45)}
-      className={
-        "actor " +
-        l.fit +
-        (prev ? " fading" : "") +
-        (reframing ? " reframe" : "") +
-        (l.tile != null ? " tile" : "")
-      }
-      style={{ "--focus": (l.focus ?? 20) + "%" }}
-      aria-hidden={prev}
-    >
-      <Art className="figure" src={l.image} tile={l.tile} alt={d.name} />
-    </div>
+      look={l}
+      name={d.name}
+      leaving={prev}
+      reframing={reframing}
+    />
   );
   return (
     <>
@@ -516,7 +557,8 @@ function Magic({ ideas = false }) {
   );
 }
 function LookForm({ close }) {
-  const { c, look, update, era, toast } = useApp(),
+  const { c, look, update, toast } = useApp(),
+    [imageError, setError] = useState(""),
     [value, set] = useState({
       ...look,
       title: "",
@@ -554,13 +596,27 @@ function LookForm({ close }) {
           />
         </label>
         <div className="line">
-          <Upload onChange={(image) => set({ ...value, image })}>
+          <Upload
+            onChange={async (image) => {
+              if (!(await hasTransparentBackground(image))) {
+                setError(
+                  "这张图没有可用的透明背景。请上传已抠图的 PNG、WebP 或 AVIF，原图可用作封面。",
+                );
+                return;
+              }
+              setError("");
+              set((old) => ({ ...old, image }));
+            }}
+          >
             {value.image ? "重新选择立绘" : "上传透明立绘"}
           </Upload>
-          <Upload onChange={(scene) => set({ ...value, scene, hue: 0 })}>
+          <Upload
+            onChange={(scene) => set((old) => ({ ...old, scene, hue: 0 }))}
+          >
             更换场景
           </Upload>
         </div>
+        {imageError && <small role="alert">{imageError}</small>}
         <div
           className="sample"
           style={{ backgroundImage: "url(" + value.scene + ")" }}
@@ -899,7 +955,7 @@ export function Detail() {
                   choose(c, { outfit: i });
                 }}
               >
-                <Art src={l.image} tile={l.tile} alt={l.title} />
+                <Art src={stageLook(l).image} alt={l.title} />
                 {l.title}
               </button>
             ))}

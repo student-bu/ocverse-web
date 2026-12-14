@@ -164,6 +164,24 @@ const gallery = ["立绘", "表情", "服装", "侧颜"].map((tag, i) => ({
   title: ["月港旅装", "神情特写", "日常服装", "兜帽侧颜"][i],
   src: [art.body, art.eye, art.wear, art.side][i],
 }));
+const figures = names.map((name, i) =>
+  i === 0 ? art.hood : "/art/figures/" + name.toLowerCase() + ".png",
+);
+// Older local libraries use covers or a six-person contact sheet for the stage.
+// Resolve only those specific defaults without rewriting anyone's stored looks.
+export function stageLook(look) {
+  const index =
+    look.image === art.kai
+      ? 1
+      : look.image === art.mira
+        ? 2
+        : look.image === art.sheet && Number.isInteger(look.tile)
+          ? 3 + look.tile
+          : -1;
+  return figures[index]
+    ? { ...look, image: figures[index], fit: "full", tile: null }
+    : look;
+}
 export function seed() {
   return names.map((name, i) => {
     const d = {
@@ -199,12 +217,12 @@ export function seed() {
     let looks = [
       {
         title: i ? "默认形象" : "月港旅装",
-        image: i ? cover : art.hood,
+        image: figures[i],
         scene: art.port,
         tone: accents[i],
         hue: [0, 137, 89, -80, -32, 25, 111, 55, -24][i],
-        fit: i ? "photo" : "full",
-        tile: i >= 3 ? i - 3 : null,
+        fit: "full",
+        tile: null,
       },
     ];
     if (!i)

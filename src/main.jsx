@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { profile, period, changeEra, seed } from "./model";
+import { profile, period, changeEra, seed, stageLook } from "./model";
 import { context, dbRequest as request, go, Modal } from "./Common";
 import { commitLibrary, mergeCharacter, same } from "./library";
 import { Home, Detail, Chat } from "./Stage";
@@ -58,7 +58,8 @@ function App({ initial }) {
   let c = all.find((x) => x.id === (id || focus)) || all[0],
     d = profile(c),
     era = period(c),
-    look = c.looks[era.look] || c.looks[0],
+    sourceLook = c.looks[era.look] || c.looks[0],
+    look = React.useMemo(() => stageLook(sourceLook), [sourceLook]),
     Screen = screens[page];
   const toast = (m, action) => {
     clearTimeout(timer.current);
@@ -143,14 +144,16 @@ function App({ initial }) {
     let updated = target;
     if (activate) updated = { ...target, era: activate };
     if (outfit != null) updated = changeEra(updated, { look: outfit });
-    const l = updated.looks[period(updated).look];
+    const l = stageLook(updated.looks[period(updated).look]);
     try {
       await Promise.all(
-        [l.scene, l.image, updated.cover].filter(Boolean).map((src) => {
-          let img = new Image();
-          img.src = src;
-          return img.decode();
-        }),
+        [l.scene, page !== "home" || enter ? l.image : null, updated.cover]
+          .filter(Boolean)
+          .map((src) => {
+            let img = new Image();
+            img.src = src;
+            return img.decode();
+          }),
       );
     } catch {
       if (serial === request) {

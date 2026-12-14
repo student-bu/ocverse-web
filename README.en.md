@@ -8,7 +8,7 @@
 
 **OCverse is a private studio for original characters.** Keep portraits, outfit references, and scraps of story in one place. Give each chapter of a character’s life its own profile, then choose what to share with an artist, a friend, or a co-writer.
 
-> **Desktop v0.1.1** · Pick up drafts where you left off, keep your place in the character strip, and jump straight to a newly filed idea. [See 12 changes and before-and-after screenshots (Chinese)](docs/changes.md)
+> **Desktop v0.1.2** · Pick up drafts where you left off, keep your place in the character strip, and jump straight to a newly filed idea. [See 12 changes and before-and-after screenshots (Chinese)](docs/changes.md)
 
 ## Who takes the lead tonight?
 
@@ -44,7 +44,7 @@ Is that a personality trait or the start of a scene? Save the thought to Luna’
 
 ## Run locally
 
-Version **v0.1.1** includes nine sample characters. The **app interface is in Simplified Chinese**. No account or API key is required to run it. Dialogue uses simulated replies, and simple local rules suggest categories and flag a few profile conflicts. No online model is connected.
+Version **v0.1.2** includes nine sample characters. The **app interface is in Simplified Chinese**. No account or API key is required to run it. Dialogue uses simulated replies, and simple local rules suggest categories and flag a few profile conflicts. No online model is connected.
 
 Install Node.js 22.12 or later. You’ll need access to this private repository to clone it.
 
@@ -61,7 +61,7 @@ Open [OCverse](http://127.0.0.1:5186/) and select Luna. Open **灵感库** (Insp
 <summary>Setup and development notes</summary>
 
 - Already have the source? Run `npm ci` and `npm run dev` in the project root. On macOS you can double-click `启动 OCverse.command` after installing dependencies.
-- Upload PNG, JPEG, WebP, or AVIF images up to 8 MB each. Use transparent character art to keep the backdrop visible.
+- Covers, backgrounds and references support PNG, JPEG, WebP or AVIF up to 8 MB each. For the character layer, use a transparent PNG, WebP or AVIF. Your original cover stays on the character card.
 - Built with React 19, Vite 7, and IndexedDB. Use `npm test` for tests, `npm run build` for production builds, and `npm run preview` to preview a build. Development and preview share port 5186.
 - The [Figma interaction map](https://www.figma.com/design/Uzz9JIYLbSwL9NMXLPUFIl/OC?node-id=72-1383) requires access to the design file.
 
