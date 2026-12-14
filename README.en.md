@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">简体中文</a>　·　<b>English</b>　　✦　　<a href="#start">Run locally</a>　·　<a href="#privacy">Data and privacy</a>
+  <a href="README.md">简体中文</a>　·　<b>English</b>　　✦　　<a href="#start">Run locally</a>　·　<a href="docs/changes.md">Product updates</a>　·　<a href="#privacy">Data and privacy</a>
 </p>
 
 **OCverse is a private studio for original characters.** Keep portraits, outfit references, and scraps of story in one place. Give each chapter of a character’s life its own profile, then choose what to share with an artist, a friend, or a co-writer.

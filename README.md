@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>简体中文</b>　·　<a href="README.en.md">English</a>　　✦　　<a href="#start">在本机体验</a>　·　<a href="#privacy">数据与隐私</a>
+  <b>简体中文</b>　·　<a href="README.en.md">English</a>　　✦　　<a href="#start">在本机体验</a>　·　<a href="docs/changes.md">产品优化记录</a>　·　<a href="#privacy">数据与隐私</a>
 </p>
 
 **OCverse 是为原创角色（OC）创作者设计的私人工作室。** 你可以把散落的立绘、服装参考和故事片段收进同一份角色档案，保留角色在不同时期的模样，再挑出合适的内容交给画师或分享给朋友。
