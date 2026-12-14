@@ -1,0 +1,196 @@
+.thumbs .thumbButton {
+  --mx: 0;
+  --my: 0;
+  position: relative;
+  transition: opacity 0.28s;
+}
+.thumbHit,
+.thumbFace {
+  display: block;
+  width: 84px;
+  height: 96px;
+  border-radius: 16px;
+  position: relative;
+  pointer-events: none;
+}
+.thumbFace {
+  overflow: hidden;
+  isolation: isolate;
+  background: #161526;
+  transition:
+    transform 0.52s cubic-bezier(0.22, 1.48, 0.4, 1),
+    box-shadow 0.3s;
+}
+.thumbFace .avatar,
+.thumbFace .thumbSubject,
+.thumbFace .thumbSheen,
+.thumbScene {
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 0.28s,
+    transform 0.4s var(--ease);
+}
+.thumbFace .avatar {
+  filter: saturate(0.88) contrast(0.97);
+}
+.thumbs .thumbButton .art,
+.thumbs .thumbButton:hover .art {
+  outline: none;
+  box-shadow: none;
+}
+.thumbFace:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px #fff3,
+    inset 0 -12px 18px #08071d52;
+  transition: box-shadow 0.25s;
+}
+.thumbButton.selected .thumbFace {
+  outline: 2px solid var(--tintColor);
+  outline-offset: 3px;
+  box-shadow: 0 0 23px var(--faint);
+}
+.thumbScene {
+  inset: -10px;
+  background-size: cover;
+  background-position: center;
+  transform: scale(1.23);
+}
+.thumbSubject {
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at center,
+    var(--tintColor),
+    transparent 72%
+  );
+}
+.thumbSubject img {
+  width: 100%;
+  height: 142%;
+  object-fit: cover;
+  object-position: center top;
+}
+.thumbSubject img.full {
+  height: 338%;
+  position: relative;
+  top: 8px;
+}
+.thumbFace .thumbSheen {
+  inset: -60%;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at center, #fff3, transparent 40%),
+    linear-gradient(
+      113deg,
+      transparent 37%,
+      #fffbf832 48%,
+      #fff1 51%,
+      transparent 63%
+    );
+  transform: translate(calc(var(--mx) * 24%), calc(var(--my) * 24%));
+  mix-blend-mode: screen;
+  transition:
+    transform 0.14s ease-out,
+    opacity 0.22s;
+}
+.thumbDust {
+  position: absolute;
+  left: 10%;
+  top: 62%;
+  font-size: 10px;
+  color: white;
+  opacity: 0;
+  text-shadow:
+    51px -36px 0 var(--tintColor),
+    13px 17px 2px white,
+    58px 12px 2px white;
+}
+.thumbSummary {
+  position: absolute;
+  bottom: -24px;
+  pointer-events: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  max-width: 126px;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition:
+    opacity 0.2s,
+    transform 0.28s var(--ease);
+  font-size: 13px;
+  color: color-mix(in srgb, var(--tintColor) 75%, white);
+  font-weight: 400;
+}
+.thumbs:has(.thumbButton:is(:hover, :focus-visible))
+  .thumbButton:not(:hover, :focus-visible) {
+  opacity: 0.62;
+}
+.thumbs .thumbButton:hover {
+  filter: none;
+}
+.thumbButton:is(:hover, :focus-visible) .thumbSummary {
+  opacity: 1;
+  transform: none;
+}
+.thumbButton:is(:hover, :focus-visible) .thumbFace {
+  box-shadow: 0 6px 23px color-mix(in srgb, var(--tintColor) 32%, transparent);
+}
+.thumbButton:is(:hover, :focus-visible) .thumbFace:after {
+  box-shadow:
+    inset 0 0 0 1.4px var(--tintColor),
+    inset 0 0 12px #fff3;
+}
+.thumbButton:is(:hover, :focus-visible) .avatar {
+  filter: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .thumbButton:is(:hover, :focus-visible) .thumbFace {
+    transform: perspective(580px) translateY(-5px)
+      rotateX(calc(var(--my) * -7deg)) rotateY(calc(var(--mx) * 7deg))
+      scale(1.055);
+    transition:
+      transform 0.15s ease-out,
+      box-shadow 0.22s;
+  }
+  .thumbButton:hover .thumbSheen {
+    opacity: 0.61;
+  }
+  .thumbButton:is(:hover, :focus-visible) .thumbScene {
+    transform: translate(calc(var(--mx) * -4px), calc(var(--my) * -3px))
+      scale(1.04);
+  }
+  .thumbButton:is(:hover, :focus-visible) .layered .avatar {
+    opacity: 0;
+  }
+  .thumbButton:is(:hover, :focus-visible)
+    :is(.thumbSubject, .thumbFace:not(.layered) .avatar) {
+    opacity: 1;
+    transform: translate(calc(var(--mx) * 3px), calc(var(--my) * 2px - 2px))
+      scale(1.1);
+  }
+  .thumbButton:is(:hover, :focus-visible) .thumbFace.layered .thumbSubject {
+    transform: translate(calc(var(--mx) * 3px), calc(var(--my) * 2px - 1px))
+      scale(1.045);
+  }
+  .thumbButton:hover .thumbDust {
+    animation: thumbDust 1.7s ease-out infinite;
+  }
+}
+@keyframes thumbDust {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.65);
+  }
+  35% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-15px) scale(0.8);
+  }
+}

@@ -31,10 +31,20 @@ test("旧默认肖像升级只改变显示，保留已有封面、换装及用�
   assert.equal(stageLook(own), own);
 });
 test("详情和对话的人物层无蒙版、轮廓框或裁切路径", () => {
-  for (const file of ["src/style.css", "src/desktop.css", "src/studio.css"]) {
+  for (const file of [
+    "src/style.css",
+    "src/desktop.css",
+    "src/studio.css",
+    "src/portrait.css",
+    "src/reveal.css",
+  ]) {
     const css = readFileSync(file, "utf8");
     for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-      if (/\.actor\b|\.sample img/.test(selector))
+      if (
+        /\.actor\b|\.sample img|\.portraitPlane|\.stillArtwork|\.breath\b/.test(
+          selector,
+        )
+      )
         assert.doesNotMatch(
           body,
           /(?:mask(?:-image)?|clip-path|border(?:-radius)?|box-shadow)\s*:/,

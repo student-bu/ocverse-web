@@ -8,13 +8,13 @@
 
 **OCverse is a private studio for original characters.** Keep portraits, outfit references, and scraps of story in one place. Give each chapter of a character’s life its own profile, then choose what to share with an artist, a friend, or a co-writer.
 
-> **Desktop v0.1.2** · Pick up drafts where you left off, keep your place in the character strip, and jump straight to a newly filed idea. [See 12 changes and before-and-after screenshots (Chinese)](docs/changes.md)
+> **Desktop v0.1.3** · Watch five characters make their entrance and explore twenty illustrations. Arrange images and notes on the inspiration board, then review what goes into each profile. [Read the changelog (Chinese)](docs/changes.md)
 
 ## Who takes the lead tonight?
 
 Choose a portrait from the row below the main card. Move your pointer across the card to see the foreground and background shift, then open the character’s profile. Press `⌘ K` or `Ctrl K` to find someone by name, title, or world.
 
-[![The character collection with Luna selected and nine portraits below](docs/images/collection.jpg)](docs/images/collection.jpg)
+[![The character collection with Luna selected and five portraits below](docs/images/collection.jpg)](docs/images/collection.jpg)
 
 ## One character, two chapters
 
@@ -30,7 +30,7 @@ Switch between those two eras to edit each story independently. Each has its own
 
 Is that a personality trait or the start of a scene? Save the thought to Luna’s inspiration library. Pick a category when you’re ready. It only becomes part of her active profile after you confirm. To try out her voice, open the full-screen conversation and step into the harbor.
 
-| [![Ideas waiting to be filed](docs/images/inspiration.jpg)](docs/images/inspiration.jpg) | [![Luna speaking at the harbor](docs/images/conversation.jpg)](docs/images/conversation.jpg) |
+| [![Luna’s inspiration board with notes and images](docs/images/idea-canvas.jpg)](docs/images/idea-canvas.jpg) | [![Luna speaking at the harbor](docs/images/conversation.jpg)](docs/images/conversation.jpg) |
 |:---:|:---:|
 | **Inspiration** · Save first, decide later | **Conversation** · Press `Esc` to bring the controls back |
 
@@ -44,7 +44,7 @@ Is that a personality trait or the start of a scene? Save the thought to Luna’
 
 ## Run locally
 
-Version **v0.1.2** includes nine sample characters. The **app interface is in Simplified Chinese**. No account or API key is required to run it. Dialogue uses simulated replies, and simple local rules suggest categories and flag a few profile conflicts. No online model is connected.
+Version **v0.1.3** includes five sample characters. The **app interface is in Simplified Chinese**. No account or API key is required to run it. Dialogue uses simulated replies, and simple local rules suggest categories and flag a few profile conflicts. No online model is connected.
 
 Install Node.js 22.12 or later. You’ll need access to this private repository to clone it.
 
@@ -55,14 +55,15 @@ npm ci
 npm run dev
 ```
 
-Open [OCverse](http://127.0.0.1:5186/) and select Luna. Open **灵感库** (Inspiration), find **留给 Kai 的灯** (A light for Kai), and choose **确认归档** (Confirm). Return to **修改历史** (Revision history) to see what changed.
+Open [OCverse](http://127.0.0.1:5186/) and select Luna. Open **灵感库** (Inspiration), find **留给 Kai 的灯** (A light for Kai), then choose **融合至设定** to review the changes and **确认融合并写入设定** to save them. Return to **修改历史** (Revision history) to see what changed.
 
 <details>
 <summary>Setup and development notes</summary>
 
 - Already have the source? Run `npm ci` and `npm run dev` in the project root. On macOS you can double-click `启动 OCverse.command` after installing dependencies.
 - Covers, backgrounds and references support PNG, JPEG, WebP or AVIF up to 8 MB each. For the character layer, use a transparent PNG, WebP or AVIF. Your original cover stays on the character card.
-- Built with React 19, Vite 7, and IndexedDB. Use `npm test` for tests, `npm run build` for production builds, and `npm run preview` to preview a build. Development and preview share port 5186.
+- Press Esc to skip the reveal. In the character profile, switch between motion and the original artwork or use the film icon to attach separate MP4 or WebM clips for the entrance and idle loop of the current look. Playback depends on browser codec support. Keep a copy of the video. It stays in this browser and is excluded from exports and shares.
+- Built with React 19, Vite 7, and IndexedDB. Use `npm run check` for type checking, `npm test` for tests, `npm run build` for production builds, and `npm run preview` to preview a build. Development and preview share port 5186.
 - The [Figma interaction map](https://www.figma.com/design/Uzz9JIYLbSwL9NMXLPUFIl/OC?node-id=72-1383) requires access to the design file.
 
 </details>

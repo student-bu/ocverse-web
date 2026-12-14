@@ -91,12 +91,13 @@ function Constellation({ name }) {
     </span>
   );
 }
-export function Art({ src, tile, alt = "", className = "", ...rest }) {
+export function Art({ src, tile = null, alt = "", className = "", ...rest }) {
   return (
     <span className={"art " + className} {...rest}>
       {src ? (
         <img
           draggable="false"
+          decoding="async"
           src={src}
           alt={alt}
           style={
@@ -127,7 +128,7 @@ export function Avatar({ who, className = "" }) {
   );
 }
 export function Upload({ onChange, children, className = "btn" }) {
-  const ref = useRef(),
+  const ref = useRef(null),
     { toast } = useApp();
   return (
     <>
@@ -161,6 +162,7 @@ export function Upload({ onChange, children, className = "btn" }) {
           reader.onload = async () => {
             try {
               let pic = new Image();
+              if (typeof reader.result !== "string") throw Error("无效图片");
               pic.src = reader.result;
               await pic.decode();
               onChange(reader.result);
@@ -175,7 +177,7 @@ export function Upload({ onChange, children, className = "btn" }) {
   );
 }
 export function Modal({ title, close, children, wide = false }) {
-  const ref = useRef();
+  const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
     el.showModal();
@@ -213,7 +215,7 @@ export function Modal({ title, close, children, wide = false }) {
 }
 export function Page({
   title,
-  action,
+  action = null,
   children,
   back = "detail",
   hide = false,
@@ -227,10 +229,12 @@ export function Page({
           {back === "home"
             ? "我的角色"
             : back === "ideas"
-              ? "返回灵感库"
-              : back === "eras"
-                ? "返回时期"
-                : "返回档案"}
+              ? "返回画布"
+              : back === "library"
+                ? "返回灵感列表"
+                : back === "eras"
+                  ? "返回时期"
+                  : "返回档案"}
         </button>
         {!hide && (
           <button className="who" onClick={() => open("detail")}>

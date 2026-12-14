@@ -231,7 +231,8 @@ export function Ideas() {
   }
   return (
     <Page
-      title="灵感库"
+      title="灵感列表"
+      back="ideas"
       action={
         <button className="btn primary" onClick={() => open("idea")}>
           <Plus size={18} />
@@ -287,7 +288,7 @@ export function Ideas() {
                 <div className="line">
                   {i.archived ? (
                     <small>
-                      已归入{i.archived} · {i.cat}
+                      已归入{i.archived} · {i.topic || i.cat}
                     </small>
                   ) : (
                     <>
@@ -379,14 +380,14 @@ export function IdeaForm() {
     )
       return;
     draft.clear();
-    open("ideas");
+    open("library");
     if (arch) archiveNotice(toast, c, idea);
     else toast("已存入待归档");
   }
   return (
     <Page
       title={old ? "编辑灵感" : "新建灵感"}
-      back="ideas"
+      back="library"
       action={draft.notice}
     >
       <form onSubmit={submit} className="split newIdea">
@@ -444,7 +445,11 @@ export function IdeaForm() {
             <Category value={cat || suggestion} onChange={setCat} />
           </div>
           <footer>
-            <button className="btn" type="button" onClick={() => open("ideas")}>
+            <button
+              className="btn"
+              type="button"
+              onClick={() => open("library")}
+            >
               取消
             </button>
             <button className="btn" value="no">

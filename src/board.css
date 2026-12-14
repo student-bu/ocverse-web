@@ -1,0 +1,646 @@
+.workshop {
+  height: 100dvh;
+  min-height: 470px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #101022;
+  isolation: isolate;
+}
+.workshop > header {
+  padding: 18px clamp(20px, 3vw, 64px);
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(120deg, var(--faint), transparent 36%);
+  justify-content: start;
+}
+.workshop > header .round {
+  min-height: 40px;
+  width: 40px;
+  padding: 0;
+  margin-right: 10px;
+}
+.workspaceName {
+  min-width: 0;
+}
+.workspaceName h2 {
+  font-size: 20px;
+  letter-spacing: 0.03em;
+}
+.workspaceName small {
+  display: block;
+  max-width: 18vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.boardState {
+  margin-left: auto;
+}
+.boardState .draftNotice {
+  gap: 10px;
+  font-size: 13px;
+}
+.workshop .fuse {
+  box-shadow: 0 0 32px var(--faint);
+  background: linear-gradient(115deg, #f7f3ff, var(--accent));
+  color: #1c1735;
+}
+.fuse span {
+  border-radius: 8px;
+  padding: 2px 6px;
+  background: #17122b16;
+  font-size: 12px;
+}
+.desk {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.workarea {
+  flex: 1;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #101022;
+}
+.workarea:before,
+.workarea:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.workarea:before {
+  background: var(--scene) center/cover;
+  filter: hue-rotate(var(--hue));
+  opacity: 0.13;
+}
+.workarea:after {
+  background:
+    radial-gradient(#e1d6ff26 0.86px, transparent 1px) 0 0/24px 24px,
+    radial-gradient(ellipse at 50% 39%, #15122d29, #0c0c1bc2 83%);
+}
+.infinite {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.infinite:active,
+.thought:active {
+  cursor: grabbing;
+}
+.boardWorld {
+  transform-origin: 0 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.thought {
+  position: absolute;
+  width: 246px;
+  cursor: grab;
+  padding: 13px 16px 12px;
+  border-radius: 18px;
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--chip) 18%, #19192e),
+    #1b1b32 95%
+  );
+  border: 1px solid color-mix(in srgb, var(--chip) 38%, transparent);
+  box-shadow: 0 12px 32px #04051655;
+  transition: box-shadow 0.18s;
+}
+.thought.picked {
+  border-color: var(--chip);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--chip) 16%, transparent),
+    0 16px 44px #03031875;
+  z-index: 1;
+}
+.thought > b {
+  display: block;
+  margin: 5px 0 9px;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.noteBar {
+  gap: 9px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.noteBar > svg {
+  opacity: 0.5;
+  margin: auto;
+}
+.noteBar select,
+.diffMeta select {
+  padding: 5px 6px;
+  font-size: 13px;
+  border: 0;
+  background: color-mix(in srgb, var(--chip, var(--tone)) 12%, transparent);
+  color: var(--chip, var(--accent));
+  border-radius: 9px;
+}
+.noteBar button {
+  width: 24px;
+  height: 26px;
+}
+.noteBar button:hover {
+  color: white;
+  background: #fff1;
+  border-radius: 6px;
+}
+.thought textarea,
+.diffRow textarea {
+  display: block;
+  resize: none;
+  user-select: text;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 3px 0;
+  line-height: 1.6;
+  font-size: 15px;
+  border-radius: 0;
+}
+.thought textarea:focus-visible,
+.diffRow textarea:focus-visible {
+  outline: 0;
+  box-shadow: inset 0 -1px #ffffff38;
+}
+.noteImage {
+  position: relative;
+  margin-bottom: 8px;
+}
+.noteImage img {
+  width: 100%;
+  height: 126px;
+  object-fit: cover;
+  object-position: center 30%;
+  border-radius: 11px;
+}
+.noteImage button {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: #141126bb;
+  border: 1px solid var(--border);
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+.noteColors {
+  position: absolute;
+  display: flex;
+  gap: 9px;
+  z-index: 1;
+  right: 10px;
+  top: 43px;
+  padding: 10px;
+  border-radius: 13px;
+  box-shadow: 0 4px 21px #0006;
+  background: #131329;
+}
+.noteColors button {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  color: #19192b;
+}
+.blankDesk {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  pointer-events: none;
+}
+.blankDesk h2 {
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+.blankDesk p {
+  font-size: 14px;
+  color: #c3bed9;
+  margin: 11px 0 23px;
+}
+.blankDesk button {
+  pointer-events: auto;
+  margin: 5px;
+  background: #23243bd9;
+  font-size: 14px;
+  min-height: 42px;
+}
+.blankDesk button:first-child {
+  background: var(--faint);
+  color: var(--accent);
+}
+.starMark {
+  width: 104px;
+  height: 104px;
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  background: radial-gradient(closest-side, var(--faint), transparent);
+  border-radius: 50%;
+  margin-bottom: 36px;
+  box-shadow: 0 0 100px var(--faint);
+}
+.starMark:before,
+.starMark:after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 32%, transparent);
+  border-radius: 50%;
+}
+.starMark:after {
+  inset: 27px -36px;
+  transform: rotate(-27deg);
+  border-style: solid;
+}
+.boardTools,
+.boardScale,
+.trayOpen {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  gap: 5px;
+  background: #1a1b31eb;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  box-shadow: 0 8px 32px #05031842;
+}
+.boardTools {
+  flex-direction: column;
+  left: 24px;
+  top: 24px;
+}
+.boardScale {
+  left: 24px;
+  bottom: 23px;
+  border-radius: 14px;
+}
+.trayOpen {
+  top: 24px;
+  right: 24px;
+  padding: 0 14px;
+}
+.boardTools button,
+.boardScale button {
+  height: 37px;
+  min-width: 37px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.boardScale button {
+  height: 29px;
+  min-width: 31px;
+  padding: 0 6px;
+}
+.boardTools button:hover,
+.boardScale button:hover {
+  background: var(--faint);
+  color: var(--accent);
+}
+.inbox {
+  width: clamp(240px, 20vw, 312px);
+  padding: 28px 18px;
+  border-left: 1px solid var(--border);
+  background: linear-gradient(170deg, #1d1c33, #121224);
+  overflow: auto;
+}
+.inbox h3 {
+  margin: 0 5px 6px;
+  font-size: 17px;
+}
+.inbox > small {
+  display: block;
+  font-size: 13px;
+  margin: 0 5px 20px;
+}
+.sourceIdea {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 12px;
+  background: #ffffff07;
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 16px;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.sourceIdea img {
+  width: 51px;
+  height: 60px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.sourceIdea svg {
+  margin-left: auto;
+  color: var(--accent);
+}
+.sourceIdea span {
+  overflow-wrap: anywhere;
+}
+.moreIdeas {
+  color: var(--accent);
+  font-size: 14px;
+  margin: 15px auto;
+  display: flex;
+}
+.ideaZoom {
+  max-width: 100%;
+  max-height: 58vh;
+  object-fit: contain;
+  margin: auto;
+}
+.ideaZoom + p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fusionShow,
+.dimmer {
+  position: absolute;
+  inset: 0;
+}
+.fusionShow {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.dimmer {
+  background: radial-gradient(circle, var(--faint), #07081ac7 60%);
+}
+.collapse,
+.ripple,
+.crystal {
+  position: absolute;
+}
+.orb {
+  position: relative;
+  width: 164px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    0 0 85px var(--tone),
+    0 0 156px var(--faint);
+  background:
+    radial-gradient(circle at 38% 36%, #fff, #fff0 19%),
+    radial-gradient(
+      circle at center,
+      var(--accent),
+      var(--tone) 22%,
+      #6049ad 54%,
+      #1c204a 66%,
+      white 71%
+    );
+}
+.orbCore {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(white 2%, #fff8 17%, transparent 63%);
+  box-shadow:
+    inset 0 0 25px white,
+    0 0 66px var(--tone);
+}
+.orb > i,
+.sigils {
+  position: absolute;
+  inset: -18px;
+  border-radius: 50%;
+  border: 1px solid #fffd;
+  box-shadow: 0 0 12px var(--tone);
+  animation: orbitFlow 3s linear infinite;
+  transform: rotateZ(35deg) rotateX(67deg);
+}
+.orb > i:nth-of-type(2) {
+  inset: -61px;
+  animation-direction: reverse;
+  animation-duration: 4s;
+}
+.orb > i:nth-of-type(3) {
+  inset: -81px;
+  animation-delay: -1s;
+}
+.orb > i:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 0 12px white;
+}
+@keyframes orbitFlow {
+  from {
+    transform: rotateZ(35deg) rotateX(69deg) rotate(0deg);
+  }
+  to {
+    transform: rotateZ(395deg) rotateX(69deg) rotate(360deg);
+  }
+}
+.sigils {
+  inset: -35px;
+  border: 0;
+  box-shadow: none;
+  animation: spinSigil 8s linear infinite;
+}
+.sigils b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 16px Georgia;
+  color: white;
+  text-shadow: 0 0 12px var(--tone);
+}
+@keyframes spinSigil {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.orb strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 88px Georgia;
+  color: white;
+  animation: pulseCore 0.92s ease-in-out alternate infinite;
+}
+@keyframes pulseCore {
+  to {
+    transform: scale(0.64);
+    opacity: 0.52;
+  }
+}
+.mote {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: white;
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px 5px currentColor,
+    0 0 32px 10px currentColor,
+    12px -15px 4px currentColor,
+    -18px 4px 3px currentColor;
+}
+.ripple {
+  border-radius: 50%;
+  width: 235px;
+  height: 235px;
+  border: 2px solid white;
+  box-shadow:
+    inset 0 0 48px var(--tone),
+    0 0 23px var(--accent);
+}
+.crystal {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  font-size: 24px;
+  color: white;
+  padding: 34px 52px;
+  border: 1px solid var(--accent);
+  border-radius: 24px;
+  background: linear-gradient(145deg, #383556, #1d1c35);
+  box-shadow: 0 0 76px var(--tone);
+}
+.crystal svg {
+  color: var(--accent);
+}
+.cancelFusion {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  background: #111126ab;
+}
+.surge {
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid currentColor;
+  box-shadow: 0 0 14px currentColor;
+  border-radius: 50%;
+  width: 186px;
+  height: 186px;
+}
+.diffBody > .line label {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.diffBody {
+  display: grid;
+  gap: 17px;
+}
+.diffBody select {
+  padding: 8px 13px;
+  max-width: 45vw;
+}
+.diffList {
+  max-height: calc(88vh - 261px);
+  overflow-y: auto;
+  min-height: 98px;
+  padding: 3px;
+}
+.diffRow {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 5px;
+}
+.diffRow img,
+.assetDiff img {
+  width: 68px;
+  height: 78px;
+  border-radius: 11px;
+  object-fit: cover;
+}
+.diffRow input {
+  accent-color: var(--tone);
+  width: 16px;
+  height: 16px;
+}
+.diffRow > div {
+  flex: 1;
+  min-width: 0;
+}
+.diffRow textarea {
+  font-size: 14px;
+}
+.diffMeta,
+.assetDiff {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.diffRow.excluded > div,
+.diffRow.excluded img {
+  opacity: 0.52;
+}
+.diffList h3 {
+  margin: 20px 0 12px;
+  font-size: 16px;
+}
+.fieldDiff,
+.assetDiff {
+  padding: 15px;
+  background: #10102382;
+  border-radius: 15px;
+  margin: 10px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.fieldDiff p,
+.fieldDiff div {
+  white-space: pre-wrap;
+}
+.fieldDiff div {
+  color: #a0ead7;
+  line-height: 1.7;
+}
+.dialogBody .fieldDiff p {
+  margin: 7px 0;
+  font-size: 14px;
+}
+@media (max-width: 1130px) {
+  .boardState button {
+    display: none;
+  }
+  .workshop > header {
+    padding: 12px 16px;
+  }
+  .boardState {
+    max-width: 14vw;
+  }
+  .workspaceName small {
+    max-width: 14vw;
+  }
+  .inbox {
+    width: 226px;
+  }
+  .workshop > header .btn {
+    padding-inline: 14px;
+  }
+}

@@ -45,7 +45,7 @@ export function mergeCharacter(list, base, next) {
 }
 
 // Serialize read-modify-write across tabs using the existing IndexedDB store.
-export function commitLibrary(db, change) {
+export function commitLibrary(db, change, draft = null) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction("app", "readwrite");
     const store = tx.objectStore("app");
@@ -54,6 +54,7 @@ export function commitLibrary(db, change) {
     req.onsuccess = () => {
       result = change(req.result);
       if (result.list !== req.result) store.put(result.list, "characters");
+      if (draft) store.put(draft.value, draft.key);
     };
     tx.oncomplete = () => resolve(result);
     tx.onabort = () => reject(tx.error);

@@ -30,9 +30,13 @@ import {
   stageLook,
 } from "./model";
 import { hasTransparentBackground } from "./transparent";
+import { Thumbnail } from "./Thumbnail";
+import { PortraitStage } from "./PortraitStage";
+import { Reveal } from "./Reveal";
+import { useCutout } from "./Cutout";
 function TiltCard() {
-  const { c, d, look, all, update, open } = useApp(),
-    ref = useRef();
+  const { c, d, look, all, update, enterCard } = useApp(),
+    ref = useRef(null);
   useEffect(() => {
     const area = ref.current,
       face = area.firstChild,
@@ -134,6 +138,14 @@ function TiltCard() {
       media.removeEventListener("change", reset);
     };
   }, []);
+  // Let the active cutout and display font decode before the reveal.
+  useEffect(() => {
+    if (!look.image) return;
+    const image = new Image();
+    image.src = look.image;
+    image.decode().catch(() => {});
+    document.fonts.load('108px "EB Garamond"').catch(() => {});
+  }, [look.image]);
   const last = useRef({ c, look }),
     [prior, keep] = useState(null);
   React.useLayoutEffect(() => {
@@ -185,7 +197,7 @@ function TiltCard() {
         {portrait(c, look)}
         <button
           className="enter"
-          onClick={() => open("detail")}
+          onClick={(event) => enterCard(event.currentTarget, c)}
           aria-label={"查看角色 " + d.name}
         >
           <span
@@ -309,17 +321,7 @@ export function Home() {
         )}
         <div className="thumbs">
           {all.slice(start, start + 9).map((x) => (
-            <button
-              key={x.id}
-              title={profile(x).name}
-              aria-pressed={x === c}
-              className={x === c ? "selected" : ""}
-              onClick={() => (x === c ? open("detail") : choose(x))}
-              onDoubleClick={() => choose(x, { enter: true })}
-            >
-              <Avatar who={x} />
-              <span>{profile(x).name}</span>
-            </button>
+            <Thumbnail key={x.id} who={x} />
           ))}
         </div>
       </section>
@@ -327,8 +329,21 @@ export function Home() {
         <Modal title={panel} close={() => set("")} wide={panel !== "我的空间"}>
           {panel === "产品优化记录" ? (
             <div className="updates">
-              <small>2026.12.14　 ·　桌面版 v0.1.2</small>
-              <h3>让每一段设定都有去处</h3>
+              <small>2026.12.14　 ·　桌面版 v0.1.3</small>
+              <h3>角色登场与灵感融合</h3>
+              <p>
+                <b>把片段写进角色经历</b>
+                　双击画布添加便签，也可以拖入或粘贴图片。点击「融合至设定」查看预览，勾选要写入的内容。
+              </p>
+              <p>
+                <b>从卡片走进场景</b>
+                　悬停缩略卡查看称号，点击主卡观看登场。按 Esc
+                可跳过。立绘下方可以重播动作、切换原画，也可以点胶片图标分别添加出场和待机视频。
+              </p>
+              <p>
+                <b>五位角色，二十张设定图</b>
+                　打开角色档案，从立绘、表情、服装和侧颜四个角度认识他们。你上传的图片仍在原处。
+              </p>
               <p>
                 <b>写到一半，随时回来</b>
                 　设定和灵感在本标签页自动暂存。两个标签页同时修改同一项内容时，会保留冲突副本。
@@ -367,7 +382,7 @@ export function Home() {
                 onClick={() => show("产品优化记录")}
               >
                 <Clock size={16} />
-                产品优化记录 <small>v0.1.2</small>
+                产品优化记录 <small>v0.1.3</small>
               </button>
               <p className="sub">
                 数据保存在当前浏览器，清除站点数据会移除本地记录。请及时导出重要设定。
@@ -461,20 +476,9 @@ function Scene({ kind }) {
 // Old uploads may be opaque covers. Check those before showing any pixels on stage.
 function Figure({ look, name, leaving, reframing }) {
   const src = look.image;
-  const [checked, accept] = useState(null);
-  const localUpload = src?.startsWith("data:");
-  useEffect(() => {
-    if (!localUpload) return;
-    let active = true;
-    hasTransparentBackground(src).then((valid) => {
-      if (active) accept(valid ? src : false);
-    });
-    return () => {
-      active = false;
-    };
-  }, [src, localUpload]);
-  if (!src || (localUpload && checked !== src)) {
-    if (leaving || (src && checked !== false)) return null;
+  const valid = useCutout(src);
+  if (!valid) {
+    if (leaving || valid === null) return null;
     return (
       <span className="figureHint">
         {src ? "这张图带有背景，请在档案中添加透明立绘" : "尚未添加透明立绘"}
@@ -561,6 +565,9 @@ function LookForm({ close }) {
     [imageError, setError] = useState(""),
     [value, set] = useState({
       ...look,
+      video: undefined,
+      introVideoUrl: undefined,
+      idleVideoUrl: undefined,
       title: "",
       image: null,
       tile: null,
@@ -675,7 +682,8 @@ function LookForm({ close }) {
   );
 }
 export function Detail() {
-  const { c, d, era, look, open, friends, choose, cycle, arg } = useApp(),
+  const { c, d, era, look, open, friends, choose, cycle, arg, entry, finish } =
+      useApp(),
     [add, setAdd] = useState(false),
     [picker, pick] = useState(false);
   const archiveField = arg?.startsWith("read-") ? arg.slice(5) : "";
@@ -707,8 +715,8 @@ export function Detail() {
       : friends;
   const edit = (k) => open("edit", k);
   return (
-    <main className="detailView">
-      <div className="stage">
+    <main className={"detailView" + (entry ? " revealing" : "")}>
+      <div className="stage" inert={!!entry}>
         <Scene kind="scenery" />
         <div className="veil" />
         <img className="orbit" src={svg.orbit} alt="" />
@@ -729,7 +737,9 @@ export function Detail() {
           </span>
         ))}
         <img className="shade" src={svg.shade} alt="" />
-        <Character />
+        <PortraitStage entering={!!entry}>
+          <Character />
+        </PortraitStage>
         <button className="round return" onClick={() => open("home")}>
           <ArrowLeft size={18} />
           我的角色
@@ -773,7 +783,7 @@ export function Detail() {
           </button>
         </div>
       </div>
-      <section className="bento">
+      <section className="bento" inert={!!entry}>
         <div className="line peers">
           <button onClick={() => open("world")}>
             <Folder size={18} />
@@ -906,6 +916,7 @@ export function Detail() {
           ))}
         </div>
       </section>
+      {entry && <Reveal entry={entry} finish={finish} />}
       {field && (
         <Modal wide title={fields[field]} close={closeReader}>
           <div className="line">
@@ -975,10 +986,10 @@ export function Chat() {
     [echo, setEcho] = useState(""),
     [text, set] = useState(c.draft),
     [busy, wait] = useState(false);
-  const historyButton = useRef(),
-    replyTimer = useRef(),
-    echoTimer = useRef(),
-    exitTimer = useRef();
+  const historyButton = useRef(null),
+    replyTimer = useRef(null),
+    echoTimer = useRef(null),
+    exitTimer = useRef(null);
   useEffect(
     () => () => {
       [replyTimer, echoTimer, exitTimer].forEach((ref) =>
@@ -1001,8 +1012,8 @@ export function Chat() {
   }
   const messages = c.chat,
     last = messages.at(-1),
-    end = useRef(),
-    button = useRef();
+    end = useRef(null),
+    button = useRef(null);
   const draft = useRef(text),
     current = useRef(c);
   current.current = c;
@@ -1067,7 +1078,7 @@ export function Chat() {
   return (
     <main className={"chatView " + (hidden ? "quiet" : "")}>
       <div className="backscene" />
-      <Character chat />
+      <Character />
       <div className="controls" inert={hidden || history}>
         <header className="line">
           <button className="round" onClick={() => open("detail")}>

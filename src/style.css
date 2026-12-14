@@ -496,8 +496,9 @@ textarea {
 }
 .shelf {
   position: absolute;
-  left: 262px;
-  width: 916px;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
   top: 663px;
 }
 .shelf h3 {
@@ -985,6 +986,21 @@ textarea {
 .pictures .pic3 img {
   top: -8%;
   height: 167%;
+}
+.pictures .art img[src^="/art/gallery/"],
+.pictures .art img[src^="/art/figures/"] {
+  top: 0;
+  height: 100%;
+}
+.pictures .art img[src^="/art/gallery/"] {
+  object-position: center 30%;
+}
+.pictures .art img[src$="-outfit.png"] {
+  object-position: center top;
+}
+:is(.galleryGrid, .filmstrip, .pictures) .art img[src^="/art/figures/"] {
+  object-fit: contain;
+  background: radial-gradient(ellipse at 50% 35%, var(--faint), #141425);
 }
 .uploadTile {
   border: 1px dashed #ffffff44;

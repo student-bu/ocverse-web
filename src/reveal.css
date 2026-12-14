@@ -1,0 +1,544 @@
+.revealing.detailView {
+  animation: none;
+  overflow: visible;
+}
+.revealSky {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: var(--skyW);
+  height: var(--skyH);
+  transform: translate(-50%, -50%);
+  background: #080917;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  animation: skyOut 0.34s 1.45s ease-in-out forwards;
+}
+.revealSky > * {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+.revealSky .arrivalWorld {
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 820px 540px at center,
+      var(--tone),
+      transparent 76%
+    ),
+    linear-gradient(#090b1dc9, #0a092196),
+    center/1920px auto no-repeat var(--scene);
+  animation: worldIn 1.24s both;
+}
+@keyframes worldIn {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  80% {
+    opacity: 0.84;
+  }
+  100% {
+    opacity: 0.66;
+  }
+}
+.revealSky .previousSky {
+  width: 1440px;
+  height: 900px;
+  margin: -450px -720px;
+  animation: lockScene 0.37s ease-out both;
+}
+.previousSky .homeView {
+  zoom: 1;
+  animation: none;
+}
+.previousSky .homeBg {
+  animation: none;
+}
+.previousSky .thumbs,
+.charging .thumbHit {
+  animation: none;
+}
+@keyframes lockScene {
+  0% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.36;
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 0;
+    filter: blur(3px);
+    visibility: hidden;
+  }
+}
+.charging {
+  width: 396px;
+  height: 500px;
+  margin: -250px -198px;
+  border-radius: 28px;
+  perspective: 900px;
+  animation: collect 0.53s cubic-bezier(0.44, 0.03, 0.56, 0.98) both;
+}
+.charging .tilt,
+.charging .thumbHit {
+  width: 100%;
+  height: 100%;
+}
+.charging.smallCharge {
+  width: 84px;
+  height: 96px;
+  margin: -48px -42px;
+  --power: 3.5;
+  border-radius: 16px;
+}
+.charging:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 38px var(--tone),
+    inset 0 0 3px 2px #fff,
+    0 0 48px var(--tone);
+  animation: ignite 0.44s ease-in both;
+}
+@keyframes ignite {
+  0% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes collect {
+  from {
+    transform: perspective(950px) translate3d(var(--startX), var(--startY), 0);
+  }
+  58% {
+    transform: perspective(950px) rotateY(-38deg) rotateZ(-5deg)
+      scale(var(--power, 0.81));
+  }
+  85% {
+    opacity: 1;
+    transform: perspective(950px) rotateY(84deg) scale(var(--power, 0.85));
+  }
+  to {
+    opacity: 0;
+    transform: perspective(950px) rotateY(90deg) scaleY(1.22);
+    visibility: hidden;
+  }
+}
+.impact {
+  color: var(--accent);
+  animation: tremor 0.21s 0.765s linear;
+}
+.impact > * {
+  position: absolute;
+}
+@keyframes tremor {
+  20% {
+    transform: translate(4px, -3px);
+  }
+  48% {
+    transform: translate(-3px, 2px);
+  }
+  70% {
+    transform: translate(2px, -1px);
+  }
+}
+.celestialDial {
+  width: 840px;
+  left: -420px;
+  top: -420px;
+  animation: expandDial 1.7s var(--ease) both;
+}
+@keyframes expandDial {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-22deg);
+  }
+  23% {
+    opacity: 0.66;
+    transform: scale(0.79) rotate(1deg);
+  }
+  42% {
+    opacity: 0.5;
+    transform: scale(0.54) rotate(17deg);
+  }
+  63% {
+    opacity: 0.82;
+    transform: scale(1.05) rotate(29deg);
+  }
+  100% {
+    opacity: 0.16;
+    transform: rotate(36deg);
+  }
+}
+.burst {
+  width: 850px;
+  height: 850px;
+  margin: -425px;
+  background: repeating-conic-gradient(
+    transparent 0deg 8deg,
+    #fff1 8.1deg 8.3deg,
+    transparent 11deg 19deg,
+    #fff2 19.3deg 20deg,
+    transparent 20.4deg 24deg
+  );
+  border-radius: 50%;
+  animation: detonate 0.82s 0.55s both;
+}
+.lance,
+.flare {
+  background: white;
+  box-shadow:
+    0 0 14px 5px white,
+    0 0 66px 29px var(--tone),
+    0 0 130px 63px var(--tone);
+}
+.lance {
+  width: 6px;
+  height: 2300px;
+  margin: -1150px -3px;
+  animation: lance 0.62s 0.33s both;
+}
+@keyframes lance {
+  from {
+    transform: scale(0.05, 0.01);
+    opacity: 0;
+  }
+  26% {
+    opacity: 1;
+    transform: scale(0.35, 0.57);
+  }
+  68% {
+    transform: scaleX(1.15);
+  }
+  84% {
+    opacity: 1;
+    transform: scaleX(4);
+  }
+  to {
+    opacity: 0;
+    transform: scaleX(6);
+  }
+}
+.flare {
+  width: 2400px;
+  height: 3px;
+  margin: -1px -1200px;
+  animation: flash 0.35s 0.68s both;
+}
+@keyframes flash {
+  from {
+    opacity: 0;
+    transform: scaleX(0.01);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  to {
+    transform: scaleY(4);
+    opacity: 0;
+  }
+}
+.shock {
+  width: 550px;
+  height: 550px;
+  margin: -275px;
+  border-radius: 50%;
+  border: 2px solid #fff9;
+  box-shadow:
+    0 0 45px var(--tone),
+    inset 0 0 25px var(--accent);
+  animation: detonate 0.55s 0.73s ease-out both;
+}
+@keyframes detonate {
+  from {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  27% {
+    opacity: 0.94;
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+.impact i {
+  width: 3px;
+  height: 5px;
+  box-shadow: 0 0 6px white;
+  background: #fff;
+  border-radius: 50%;
+  animation: sparks 1.49s var(--seed) both;
+}
+.impact i:nth-child(3n) {
+  width: 2px;
+  height: 13px;
+  background: var(--accent);
+}
+@keyframes sparks {
+  from {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(var(--radius));
+  }
+  12% {
+    opacity: 0.85;
+  }
+  42%,
+  46% {
+    transform: rotate(var(--angle)) translateY(12px);
+  }
+  52% {
+    opacity: 1;
+  }
+  64% {
+    transform: rotate(var(--angle)) translateY(calc(var(--radius) * 0.77))
+      scaleY(1.6);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(var(--radius));
+  }
+}
+.revealing .portraitPlane {
+  z-index: 3;
+  transform-origin: 349px center;
+  animation: land 1.9s both;
+}
+.revealing .actor {
+  animation: none;
+}
+@keyframes land {
+  0%,
+  41% {
+    opacity: 0;
+    transform: translateX(371px) scale(1.18);
+    filter: brightness(0);
+  }
+  45% {
+    opacity: 1;
+    filter: brightness(0.04);
+  }
+  51% {
+    transform: translateX(371px) scale(1.035);
+    filter: brightness(0.07);
+  }
+  58% {
+    filter: brightness(1.3);
+  }
+  65%,
+  76% {
+    transform: translateX(371px) scale(1.02);
+    filter: none;
+  }
+  76% {
+    animation-timing-function: cubic-bezier(0.3, 0.05, 0.12, 1);
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+.revealLight {
+  position: absolute;
+  z-index: 4;
+  width: 880px;
+  left: 280px;
+  top: 0;
+  height: 90px;
+  background: radial-gradient(ellipse, #fff9, transparent 68%);
+  mix-blend-mode: screen;
+  animation: sweep 0.33s 0.946s both;
+  pointer-events: none;
+}
+@keyframes sweep {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  35% {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(840px);
+  }
+}
+.echoName {
+  width: 1250px;
+  margin-left: -660px;
+  line-height: 1;
+  font-family: "EB Garamond", serif;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: 1px #fff9;
+  animation: echoIn 0.71s 0.805s both;
+}
+@keyframes echoIn {
+  from {
+    opacity: 0;
+    transform: translate(-60px, -49%) scale(1.12);
+  }
+  28%,
+  75% {
+    opacity: 0.54;
+    transform: translateY(-49%);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-47%);
+  }
+}
+.nameplate {
+  position: absolute;
+  z-index: 5;
+  top: 52%;
+  left: 976px;
+  width: 430px;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 15px #05041cef;
+  animation: announce 0.71s 0.86s both;
+  pointer-events: none;
+}
+.nameplate span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  letter-spacing: 3px;
+  color: var(--accent);
+}
+.nameplate span:after {
+  content: "";
+  width: 92px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent), transparent);
+}
+.nameplate strong {
+  display: block;
+  font:
+    400 108px/1.12 "EB Garamond",
+    serif;
+  overflow-wrap: anywhere;
+  margin: 8px 0 4px;
+  letter-spacing: -0.038em;
+}
+.nameplate b {
+  font-weight: 500;
+  letter-spacing: 6px;
+  font-size: 21px;
+  color: var(--accent);
+}
+.nameplate p {
+  font-size: 17px;
+  margin: 21px 0 0 -8px;
+}
+@keyframes announce {
+  from {
+    opacity: 0;
+    transform: translate(36px, -50%);
+  }
+  25%,
+  87% {
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-16px, -50%);
+  }
+}
+.arrivalMonogram {
+  font:
+    300px "EB Garamond",
+    serif;
+  transform: translate(-50%, -50%);
+  animation: arriveLetter 0.3s 0.8s both;
+}
+@keyframes arriveLetter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.skipReveal {
+  position: absolute;
+  z-index: 7;
+  right: 40px;
+  top: 36px;
+  background: #101021bb;
+}
+.skipReveal small {
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+@keyframes skyOut {
+  to {
+    opacity: 0;
+  }
+}
+.revealing .bento > *,
+.revealing .portraitSwitch,
+.revealing .costume,
+.revealing .return {
+  animation: panelEntry 0.24s var(--ease) both;
+  animation-delay: calc(1.43s + 50ms * var(--step, 0));
+}
+.revealing .bento > :nth-child(2) {
+  --step: 1;
+}
+.revealing .bento > :nth-child(3) {
+  --step: 2;
+}
+.revealing .bento > :nth-child(4) {
+  --step: 3;
+}
+.revealing .bento > :nth-child(5) {
+  --step: 4;
+}
+.revealing .bento > :nth-child(6) {
+  --step: 5;
+}
+.revealing :is(.portraitSwitch, .costume, .return) {
+  --step: 4;
+}
+@keyframes panelEntry {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: depart 0.21s ease-out both;
+  }
+  ::view-transition-new(root) {
+    animation: restoreHome 0.24s var(--ease) both;
+  }
+}
+@keyframes depart {
+  to {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+@keyframes restoreHome {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

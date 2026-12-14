@@ -1,6 +1,18 @@
 import React, { useEffect, useState, useRef } from "react";
+import { flushSync } from "react-dom";
+import { useCardEntry } from "./Reveal";
+import { motionQuery } from "./motion";
 import { createRoot } from "react-dom/client";
-import { profile, period, changeEra, seed, stageLook } from "./model";
+import {
+  profile,
+  period,
+  changeEra,
+  seed,
+  stageLook,
+  visibleCharacters,
+  isHiddenSample,
+  withSampleArt,
+} from "./model";
 import { context, dbRequest as request, go, Modal } from "./Common";
 import { commitLibrary, mergeCharacter, same } from "./library";
 import { Home, Detail, Chat } from "./Stage";
@@ -21,14 +33,20 @@ import "@fontsource/eb-garamond/latin-400.css";
 import "./style.css";
 import "./studio.css";
 import "./desktop.css";
+import "./thumbnail.css";
+import "./portrait.css";
+import "./reveal.css";
 
+import { IdeaBoard } from "./IdeaBoard";
+import "./board.css";
 const screens = {
   home: Home,
   detail: Detail,
   chat: Chat,
   edit: Editor,
   create: Editor,
-  ideas: Ideas,
+  ideas: IdeaBoard,
+  library: Ideas,
   idea: IdeaForm,
   gallery: Gallery,
   view: Viewer,
@@ -44,15 +62,25 @@ const clamp = (i, len) => (i + len) % len;
 let serial = 0;
 function App({ initial }) {
   const [route, routeTo] = useState(location.hash),
-    [all, setAll] = useState(initial),
-    [message, setMessage] = useState(""),
+    [library, setLibrary] = useState(initial),
+    [message, setMessage] = useState(null),
     [fault, failure] = useState(false),
     [conflict, setConflict] = useState(null),
     [scale, resize] = useState(1);
+  const { entry, finish, enterCard } = useCardEntry(route);
+  const all = React.useMemo(() => visibleCharacters(library), [library]);
   const dbState = useRef(initial),
-    timer = useRef(),
+    timer = useRef(null),
     pos = useRef(null);
   let [page = "home", id, arg] = route.slice(1).split("/");
+  const hidden = page !== "guest" && isHiddenSample(id);
+  if (hidden) {
+    page = "home";
+    id = arg = undefined;
+  }
+  useEffect(() => {
+    if (hidden) location.replace("#home");
+  }, [hidden]);
   if (!Object.hasOwn(screens, page)) page = "home";
   const [focus, setFocus] = useState(() => localStorage.getItem("oc.focus"));
   let c = all.find((x) => x.id === (id || focus)) || all[0],
@@ -64,10 +92,10 @@ function App({ initial }) {
   const toast = (m, action) => {
     clearTimeout(timer.current);
     setMessage({ m, action });
-    timer.current = setTimeout(() => setMessage(""), action ? 6500 : 3200);
+    timer.current = setTimeout(() => setMessage(null), action ? 6500 : 3200);
   };
   const pending = useRef(0);
-  async function update(next) {
+  async function update(next, draft = null) {
     const list = dbState.current;
     const base = list.find((x) => x.id === next.id);
     const updated = base
@@ -75,10 +103,12 @@ function App({ initial }) {
       : [next, ...list];
     const ticket = ++pending.current;
     dbState.current = updated;
-    setAll(updated);
+    setLibrary(updated);
     try {
-      const result = await commitLibrary(request.result, (stored) =>
-        mergeCharacter(stored || [], base, next),
+      const result = await commitLibrary(
+        request.result,
+        (stored) => mergeCharacter(stored || [], base, next),
+        draft,
       );
       if (ticket === pending.current) {
         const sorted = result.list.map((x) => {
@@ -86,7 +116,7 @@ function App({ initial }) {
           return same(local, x) ? local : x;
         });
         dbState.current = sorted;
-        setAll(sorted);
+        setLibrary(sorted);
         failure(false);
       }
       if (result.copy) setConflict(result.copy);
@@ -95,7 +125,7 @@ function App({ initial }) {
       failure(true);
       if (ticket === pending.current) {
         dbState.current = list;
-        setAll(list);
+        setLibrary(list);
       }
       return false;
     }
@@ -125,10 +155,24 @@ function App({ initial }) {
           : 1,
       );
     }
-    const sync = () => {
+    const sync = (event) => {
       serial++;
       pos.current = null;
-      routeTo(location.hash);
+      const hash = location.hash;
+      const leaving =
+        new URL(event.oldURL).hash.startsWith("#detail/") &&
+        (!hash || hash === "#home");
+      if (
+        leaving &&
+        document.startViewTransition &&
+        !document.hidden &&
+        !document.querySelector(".revealing") &&
+        !matchMedia(motionQuery).matches
+      ) {
+        document.startViewTransition(() => {
+          if (location.hash === hash) flushSync(() => routeTo(hash));
+        });
+      } else routeTo(hash);
       window.scrollTo(0, 0);
     };
     fit();
@@ -139,6 +183,8 @@ function App({ initial }) {
       removeEventListener("hashchange", sync);
     };
   }, []);
+  /** @param {ReturnType<typeof seed>[number]} target
+   * @param {{outfit?: number, activate?: string, enter?: boolean}} [options] */
   const choose = async (target, { outfit, activate, enter } = {}) => {
     const request = ++serial;
     let updated = target;
@@ -183,6 +229,7 @@ function App({ initial }) {
   useEffect(() => {
     function keys(e) {
       if (
+        entry ||
         document.querySelector("dialog[open]") ||
         e.defaultPrevented ||
         /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
@@ -198,10 +245,12 @@ function App({ initial }) {
           page === "detail" || page === "create"
             ? "home"
             : page === "idea"
-              ? "ideas"
-              : page === "newEra"
-                ? "eras"
-                : "detail",
+              ? "library"
+              : page === "library"
+                ? "ideas"
+                : page === "newEra"
+                  ? "eras"
+                  : "detail",
         );
     }
     window.addEventListener("keydown", keys);
@@ -213,6 +262,9 @@ function App({ initial }) {
     <context.Provider
       value={{
         all,
+        entry,
+        finish,
+        enterCard,
         c,
         d,
         era,
@@ -272,7 +324,7 @@ function App({ initial }) {
             {message.action && (
               <button
                 onClick={() => {
-                  setMessage("");
+                  setMessage(null);
                   message.action();
                 }}
               >
@@ -299,7 +351,7 @@ request.onerror = fail;
 request.onsuccess = async () => {
   try {
     const { list: initial } = await commitLibrary(request.result, (stored) => ({
-      list: stored || seed(),
+      list: stored ? withSampleArt(stored) : seed(),
     }));
     root.render(<App initial={initial} />);
   } catch {

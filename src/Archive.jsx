@@ -94,7 +94,7 @@ export function History() {
     </Page>
   );
 }
-function Document({ data, color }) {
+function Document({ data, color = null }) {
   return (
     <article className="document">
       {data.name && (
@@ -151,6 +151,7 @@ function Document({ data, color }) {
     </article>
   );
 }
+/** @type {[string, string, number[]][]} */
 const presets = [
   ["画师约稿", "外貌、配色与设定图", [1, 1, 1, 0, 0]],
   ["介绍给朋友", "角色简介、性格与代表图", [1, 1, 0, 0, 0]],
@@ -251,7 +252,7 @@ export function Share() {
     [chosen, set] = useState([true, true, true, false, false]),
     [days, expire] = useState(7),
     [url, link] = useState(""),
-    preview = useRef();
+    preview = useRef(null);
   const data = snapshot(c, all, chosen);
   async function create() {
     try {

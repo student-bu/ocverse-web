@@ -1,0 +1,368 @@
+.portraitPlane,
+.stillArtwork,
+.puppet,
+.performance,
+.portraitVideo,
+.airDust,
+.sunshafts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.puppet {
+  opacity: 0;
+  transform-origin: 48% 32%;
+}
+.puppet.playing {
+  opacity: 1;
+}
+.puppet canvas {
+  position: absolute;
+  display: block;
+}
+.performance.suspended *,
+.performance.suspended *:before,
+.performance.suspended *:after {
+  animation-play-state: paused !important;
+}
+.performing {
+  animation: takeFocus 2.64s both;
+}
+@keyframes takeFocus {
+  0% {
+    transform: none;
+  }
+  28% {
+    transform: scale(1.074) translateY(5px);
+  }
+  54% {
+    transform: scale(1.047) translateY(3px);
+  }
+  100% {
+    transform: none;
+  }
+}
+.spell {
+  position: absolute;
+  left: var(--palmX);
+  top: var(--palmY);
+  color: var(--accent);
+}
+.castTrail {
+  position: absolute;
+  width: 650px;
+  height: 390px;
+  left: -325px;
+  top: -210px;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 4px var(--tone));
+}
+.castTrail path {
+  stroke-linecap: round;
+  stroke-dasharray: 0.39 0.61;
+  animation: traceSpell 1.28s 0.52s both;
+}
+.castTrail path + path {
+  animation-delay: 0.69s;
+  stroke: #fff;
+  stroke-width: 0.8;
+}
+@keyframes traceSpell {
+  0% {
+    stroke-dashoffset: 0.39;
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  85% {
+    opacity: 0.55;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+.spell-luna .castTrail {
+  transform: scale(0.73) rotate(-22deg);
+}
+.spell-sylvia .castTrail {
+  transform: rotate(-56deg) scale(0.82);
+}
+.spell-kai .castTrail {
+  transform: scale(-0.8, 0.68) rotate(18deg);
+}
+.spell-aster .castTrail {
+  transform: rotate(-14deg);
+}
+.spell-mira .castTrail {
+  transform: scale(0.78) rotate(24deg);
+}
+.seal {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  line-height: 1;
+  width: 76px;
+  height: 76px;
+  left: -38px;
+  top: -38px;
+  font: 36px Georgia;
+  color: white;
+  background: radial-gradient(closest-side, var(--tone), transparent);
+  text-shadow:
+    0 0 8px white,
+    0 0 24px var(--tone);
+  animation: sealIn 1.84s 0.36s both;
+}
+.seal:before,
+.seal:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 22px var(--tone),
+    inset 0 0 14px var(--tone);
+}
+.seal:after {
+  inset: -9px;
+  border: 2px dotted var(--tone);
+  animation: inscribe 2s linear both;
+}
+.spell i {
+  position: absolute;
+  font-style: normal;
+  text-shadow: 0 0 8px currentColor;
+  animation: castSpark 1.36s var(--delay) both;
+}
+@keyframes inscribe {
+  to {
+    transform: rotate(168deg);
+  }
+}
+@keyframes sealIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.03) translateY(38px);
+  }
+  28% {
+    opacity: 1;
+    transform: scale(1.14);
+  }
+  44% {
+    transform: scale(0.86);
+    opacity: 0.98;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-105px) scale(0.26);
+  }
+}
+@keyframes castSpark {
+  0% {
+    transform: rotate(var(--ray)) scale(0);
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-84px) rotate(var(--ray)) translateY(var(--reach))
+      scale(0.24);
+  }
+}
+.sunshafts {
+  background: linear-gradient(
+    116deg,
+    transparent 24%,
+    #fff1 27%,
+    transparent 30%,
+    var(--faint) 33%,
+    transparent 42%,
+    #fff1 46%,
+    transparent 47%
+  );
+  animation: dawn 13s ease-in-out infinite alternate;
+  transform-origin: 50% 0;
+}
+@keyframes dawn {
+  0% {
+    opacity: 0.25;
+    transform: translateX(-6%) skewX(4deg);
+  }
+  to {
+    opacity: 0.68;
+    transform: translateX(2%) skewX(-4deg);
+  }
+}
+.airDust i {
+  position: absolute;
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px 1px var(--tone);
+  animation: drift linear infinite;
+}
+.airDust i:nth-child(4n) {
+  filter: blur(1.5px);
+}
+.airDust:before {
+  content: "";
+  position: absolute;
+  inset: 56% -5% 0 -14%;
+  background: radial-gradient(
+    ellipse at 45% 64%,
+    var(--faint),
+    transparent 60%
+  );
+  animation: haze 14s ease-in-out infinite alternate;
+}
+@keyframes haze {
+  from {
+    opacity: 0.2;
+    transform: translateX(-14%);
+  }
+  to {
+    opacity: 0.8;
+    transform: translateX(12%);
+  }
+}
+@keyframes drift {
+  0% {
+    opacity: 0;
+    transform: translate3d(-10px, 80px, 0);
+  }
+  25% {
+    opacity: 0.68;
+  }
+  70% {
+    opacity: 0.38;
+    transform: translate3d(20px, -44px, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(8px, -96px, 0);
+  }
+}
+.resting,
+.resting i,
+.resting:before {
+  animation-play-state: paused !important;
+}
+.portraitPlane:has(.portraitVideo.playing) .stillArtwork,
+.portraitVideo {
+  transition: opacity 0.18s linear;
+}
+.performance:has(.playing) .portraitVideo:not(.playing) {
+  transition-delay: 0.06s;
+}
+.portraitVideo,
+.portraitPlane:has(.playing) .stillArtwork {
+  opacity: 0;
+}
+.portraitVideo.playing {
+  opacity: 1;
+}
+.portraitVideo video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.portraitVideo.cutoutClip video {
+  position: absolute;
+  inset: 44px auto auto 39px;
+  width: 620px;
+  height: 799px;
+  object-fit: contain;
+  object-position: center bottom;
+}
+.portraitVideo:not(.cutoutClip):after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #10102124, transparent 15% 72%, #101021 100%),
+    linear-gradient(#101021aa, transparent 18% 77%, #101021cf);
+}
+.portraitSwitch {
+  position: absolute;
+  right: 34px;
+  bottom: 35px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  border-radius: 26px;
+  border: 1px solid #ffffff24;
+  background: #111023bf;
+  backdrop-filter: blur(16px);
+}
+.portraitSwitch button {
+  height: 34px;
+  border-radius: 22px;
+  gap: 6px;
+  color: #dad7ed;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.portraitSwitch button:last-child {
+  padding: 0 10px;
+}
+.portraitSwitch button[aria-pressed="true"] {
+  background: var(--faint);
+  color: var(--accent);
+}
+.portraitSwitch button:hover {
+  background-color: #ffffff19;
+}
+.stage .costume {
+  max-width: 356px;
+}
+.costume > span,
+.costume > button:not(.round) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.costume .round,
+.costume .firstLook {
+  flex: none;
+}
+.clipForm {
+  display: grid;
+  gap: 20px;
+}
+.takes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.take {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+.take video,
+.take > div:not(.line) {
+  border-radius: 16px;
+  background: #111127;
+  width: 100%;
+  height: min(32vh, 226px);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+}
+.take .btn {
+  padding: 0 15px;
+  min-height: 38px;
+}
+.clipForm [role="alert"] {
+  color: #ffbeb7;
+}

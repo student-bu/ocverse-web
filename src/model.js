@@ -51,6 +51,7 @@ export const fields = {
   story: "角色经历",
   world: "所属世界观",
 };
+/** @returns {string} */
 export const uid = () => crypto.randomUUID();
 export function period(c) {
   return c.eras.find((e) => e.id === c.era);
@@ -158,15 +159,78 @@ const accents = [
   "#ffabab",
   "#84baff",
 ];
-const gallery = ["立绘", "表情", "服装", "侧颜"].map((tag, i) => ({
-  id: tag,
-  tag,
-  title: ["月港旅装", "神情特写", "日常服装", "兜帽侧颜"][i],
-  src: [art.body, art.eye, art.wear, art.side][i],
-}));
+// Keep hidden samples in storage so their edits and original tile indices survive.
+const hiddenSamples = new Set(["lucien", "orion", "yuki", "elias"]);
+export function isHiddenSample(id) {
+  return hiddenSamples.has(id);
+}
+export function visibleCharacters(library) {
+  return library.filter((c) => !isHiddenSample(c.id));
+}
+
 const figures = names.map((name, i) =>
   i === 0 ? art.hood : "/art/figures/" + name.toLowerCase() + ".png",
 );
+const galleries = new Map([
+  ["luna", [art.body, "月港旅装", "神情特写", "日常服装", "兜帽侧颜"]],
+  ["kai", [art.kai, "码头机械师", "发条鸟的初飞", "工坊围裙", "港湾暮色"]],
+  ["mira", [art.mira, "星灯店主", "远方来信", "星灯店围裙", "雨夜守灯"]],
+  [
+    "sylvia",
+    [
+      "/art/figures/sylvia.png",
+      "林间引路人",
+      "初遇流萤",
+      "蕨纹旅披",
+      "听风入林",
+    ],
+  ],
+  [
+    "aster",
+    [
+      "/art/figures/aster.png",
+      "塔楼占星师",
+      "窥见星轨",
+      "星图长外套",
+      "流星掠过",
+    ],
+  ],
+]);
+function samplePictures(id) {
+  const entry = galleries.get(id);
+  if (!entry) return [];
+  const [first, ...titles] = entry;
+  const sources =
+    id === "luna"
+      ? [first, art.eye, art.wear, art.side]
+      : [
+          first,
+          ...["expression", "outfit", "profile"].map(
+            (kind) => `/art/gallery/${id}-${kind}.png`,
+          ),
+        ];
+  return ["立绘", "表情", "服装", "侧颜"].map((tag, i) => ({
+    id: tag,
+    tag,
+    title: titles[i],
+    src: sources[i],
+  }));
+}
+
+// Older Kai and Mira portraits have random IDs. Match the file as well.
+export function withSampleArt(library) {
+  let changed = false;
+  const result = library.map((c) => {
+    const missing = samplePictures(c.id).filter(
+      (p) => !c.pics.some((old) => old.id === p.id || old.src === p.src),
+    );
+    if (!missing.length) return c;
+    changed = true;
+    return { ...c, pics: [...c.pics, ...missing] };
+  });
+  return changed ? result : library;
+}
+
 // Older local libraries use covers or a six-person contact sheet for the stage.
 // Resolve only those specific defaults without rewriting anyone's stored looks.
 export function stageLook(look) {
@@ -214,6 +278,7 @@ export function seed() {
       story: stories[i],
     };
     let cover = [art.luna, art.kai, art.mira][i] || art.sheet;
+    /** @type {Array<{title:string, image:string, scene:string, tone:string, hue:number, fit:string, tile?:number, video?:string | {id:string, file:Blob}}>} */
     let looks = [
       {
         title: i ? "默认形象" : "月港旅装",
@@ -239,11 +304,8 @@ export function seed() {
       id: name.toLowerCase(),
       tile: i >= 3 ? i - 3 : null,
     };
-    if (i) {
-      if (i < 3)
-        c.pics.push({ id: uid(), tag: "立绘", title: name, src: cover });
-      return c;
-    }
+    c.pics = samplePictures(c.id);
+    if (i) return c;
     let teen = createEra(
       "少年期",
       {
@@ -316,7 +378,6 @@ export function seed() {
       era: adult.id,
       fav: true,
       ideas,
-      pics: gallery,
       chat,
     };
   });

@@ -31,7 +31,9 @@ export function useDraft(id, initial) {
     };
   }, [key]);
   function patch(fields) {
-    const next = { ...current.current, ...fields };
+    const delta =
+      typeof fields === "function" ? fields(current.current) : fields;
+    const next = { ...current.current, ...delta };
     current.current = next;
     setValue(next);
     const ticket = ++serial.current;
@@ -44,6 +46,21 @@ export function useDraft(id, initial) {
         if (ticket === serial.current) statusTo("error");
       },
     );
+  }
+  // The caller can commit the remaining draft in the same transaction as a
+  // character revision. Publish the new draft to React only after success.
+  function stage(fields) {
+    const value = { ...current.current, ...fields };
+    return {
+      key,
+      value,
+      accept() {
+        ++serial.current;
+        current.current = value;
+        setValue(value);
+        statusTo("saved");
+      },
+    };
   }
   function clear() {
     ++serial.current;
@@ -67,6 +84,7 @@ export function useDraft(id, initial) {
   return {
     value,
     patch,
+    stage,
     clear,
     loading: status === "loading",
     notice: note && (
