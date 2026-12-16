@@ -170,8 +170,7 @@
 .turnFigure:hover {
   filter: brightness(1.04);
 }
-.turnFigure > img,
-.turnDrawing {
+.turnFigure > img {
   position: absolute;
   height: 590px;
   top: 88px;
@@ -179,7 +178,14 @@
   object-fit: contain;
   pointer-events: none;
   user-select: none;
-  background-repeat: no-repeat;
+}
+.turnFigure > .turnDrawing {
+  max-width: none;
+}
+@media (min-resolution: 1.5dppx), (min-height: 1080px) and (min-width: 1728px) {
+  .home .showroom .harbor:before {
+    opacity: 0.86;
+  }
 }
 .turnFigure small {
   position: absolute;

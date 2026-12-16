@@ -71,88 +71,31 @@ export function homeLook(c) {
     : c.looks.map(stageLook).find((l) => l.fit === "full" && l.image) || active;
 }
 
-// Each sheet is registered to the same sole line, even if the drawings
-// have different transparent margins. Columns are measured in source pixels.
-const sheets = {
-  frostTurn: {
-    width: 1536,
-    height: 1024,
-    cell: 335,
-    rows: [3, 511],
-    size: 500,
-    centers: [218, 580, 958, 1317, 209, 589, 949, 1327],
-  },
-  crimsonTurn: {
-    width: 1536,
-    height: 1024,
-    cell: 335,
-    rows: [3, 515],
-    size: 502,
-    centers: [220, 586, 952, 1329, 220, 583, 952, 1323],
-  },
-  kai: {
-    width: 1262,
-    height: 1246,
-    cell: 258,
-    rows: [0, 623],
-    size: 587,
-    centers: [194, 485, 788, 1080, 185, 477, 789, 1078],
-  },
-  mira: {
-    width: 1448,
-    height: 1086,
-    cell: 312,
-    rows: [1, 544],
-    size: 530,
-    centers: [216, 549, 897, 1248, 207, 549, 906, 1261],
-  },
-  sylvia: {
-    width: 1448,
-    height: 1086,
-    cell: 362,
-    rows: [2, 545],
-    size: 520,
-    centers: [181, 543, 905, 1267, 181, 543, 905, 1267],
-  },
-  aster: {
-    width: 1536,
-    height: 1024,
-    cell: 384,
-    rows: [0, 511],
-    size: 502,
-    centers: [192, 576, 960, 1344, 192, 576, 960, 1344],
-  },
-};
 export function rotationSet(id, look) {
   const skin = skinFor(look);
   return skin ? skin.file + "Turn" : frameSet(id, look) ? id : null;
 }
+
+// Transparent head/foot margins measured at 600 display pixels, clockwise
+// from 0°. Align the visible figure to the same height and sole line.
+// prettier-ignore
+const margins = {
+  luna:[[0,0],[6,6],[6,9],[5,8],[5,7],[4,7],[3,7],[3,4]],
+  kai:[[2,3],[7,6],[7,8],[7,11],[4,8],[4,6],[6,7],[5,1]],
+  mira:[[3,2],[9,7],[9,7],[9,8],[10,9],[9,8],[10,8],[8,5]],
+  sylvia:[[4,3],[12,13],[12,13],[12,10],[10,5],[10,5],[10,7],[10,3]],
+  aster:[[3,2],[7,11],[6,17],[6,13],[6,4],[5,5],[6,5],[5,6]],
+  frostTurn:[[4,7],[8,10],[8,11],[8,11],[7,4],[7,5],[10,6],[7,1]],
+  crimsonTurn:[[5,7],[6,6],[8,8],[7,6],[5,4],[5,5],[6,6],[5,6]],
+};
+
 export function drawing(set, i) {
-  if (set === "luna") {
-    if (i === 0) return null;
-    const front = i < 5;
-    return {
-      src: path(front ? "lunaA" : "lunaB"),
-      width: front ? 1900 : 1681,
-      height: front ? 828 : 936,
-      size: front ? 828 : 936,
-      cell: front ? 444 : 510,
-      x: [0, 279, 720, 1198, 1646, 330, 866, 1412][i],
-      y: 0,
-      h: front ? 598 : 592,
-      top: front ? 84 : 87,
-    };
-  }
-  const sheet = sheets[set];
-  if (!sheet) return null;
-  const { centers, rows, ...box } = sheet;
+  const [head, foot] = margins[set][i];
+  const scale = 590 / (600 - head - foot);
   return {
-    ...box,
-    src: path(set),
-    x: centers[i],
-    y: rows[i >> 2],
-    h: 600,
-    top: 81,
+    src: "/art/rotation-hd/" + set + "/" + i * 45 + ".webp",
+    height: 600 * scale,
+    top: 88 - head * scale,
     reverse: set === "kai" && i === 1,
   };
 }

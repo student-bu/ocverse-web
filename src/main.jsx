@@ -1,6 +1,12 @@
 import React, { useEffect, useState, useRef } from "react";
 import { flushSync } from "react-dom";
-import { homeLook, wardrobe, withCostumes } from "./showcase";
+import {
+  drawing,
+  rotationSet,
+  homeLook,
+  wardrobe,
+  withCostumes,
+} from "./showcase";
 import { captureEntrance } from "./Reveal";
 import { motionQuery } from "./motion";
 import { createRoot } from "react-dom/client";
@@ -188,16 +194,24 @@ function App({ initial }) {
     let updated = target;
     if (activate) updated = { ...target, era: activate };
     if (outfit != null) updated = changeEra(updated, { look: outfit });
-    const l =
-      page === "home" && !enter
-        ? homeLook(updated)
-        : stageLook(updated.looks[period(updated).look]);
+    const onShelf = page === "home" && !enter;
+    const l = onShelf
+      ? homeLook(updated)
+      : stageLook(updated.looks[period(updated).look]);
+    const rotation = onShelf && rotationSet(updated.id, l);
+    const image = rotation ? drawing(rotation, 0).src : l.image;
     try {
       await Promise.all(
-        [l.scene, l.image, updated.cover].filter(Boolean).map((src) => {
+        [l.scene, image, updated.cover].filter(Boolean).map(async (src) => {
           let img = new Image();
           img.src = src;
-          return img.decode();
+          try {
+            await img.decode();
+          } catch (e) {
+            if (!rotation || src !== image) throw e;
+            img.src = l.image;
+            await img.decode();
+          }
         }),
       );
     } catch {

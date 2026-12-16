@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import {
   seed,
   visibleCharacters,
@@ -57,7 +58,8 @@ test("保留形象索引和时期，换装数据重复载入时不增加副本",
   assert.equal(rotationSet("custom", luna.looks[0]), null);
 });
 
-test("五位默认角色及 Luna 的两套额外皮肤都有八个独立的全身视角", () => {
+test("五位角色和两套换装各有八张独立的高清透明转身图", () => {
+  const unique = new Set();
   let sets = 0;
   for (const c of visibleCharacters(withCostumes(seed()))) {
     for (const index of wardrobe(c)) {
@@ -68,28 +70,18 @@ test("五位默认角色及 Luna 的两套额外皮肤都有八个独立的全�
       const slots = new Set();
       for (let i = 0; i < 8; i++) {
         const f = drawing(set, i);
-        if (!f) {
-          assert.equal(set, "luna");
-          assert.equal(i, 0);
-          assert.equal(look.image, art.hood);
-          slots.add(look.image);
-          continue;
-        }
         const bytes = readFileSync("public" + f.src);
         assert.equal(bytes.toString("ascii", 8, 16), "WEBPVP8X");
         assert.ok(bytes[20] & 16, "缺少透明通道 " + f.src);
-        assert.equal(bytes.readUIntLE(24, 3) + 1, f.width);
-        assert.equal(bytes.readUIntLE(27, 3) + 1, f.height);
-        assert.ok(
-          f.x - f.cell / 2 >= 0 &&
-            f.x + f.cell / 2 <= f.width &&
-            f.y >= 0 &&
-            f.y + f.size <= f.height,
-        );
-        slots.add([f.src, f.x, f.y].join("/"));
+        const height = bytes.readUIntLE(27, 3) + 1;
+        assert.ok(height >= 2000, "转身图高度不足 2000 像素 " + f.src);
+        assert.ok(f.top >= 0 && f.top + f.height <= 900);
+        slots.add(f.src);
+        unique.add(createHash("sha256").update(bytes).digest("hex"));
       }
       assert.equal(slots.size, 8);
     }
   }
   assert.equal(sets, 7);
+  assert.equal(unique.size, 56, "不同角度不能复用同一张图片");
 });

@@ -59,50 +59,71 @@ export function Plinth({ index = 0 }) {
 }
 function RotationArt({ set, index, look }) {
   const valid = useCutout(look.image);
-  const [ready, setReady] = useState(false);
+  const [shown, show] = useState(0);
   const [missing, failed] = useState(false);
-  const frame = drawing(set, index);
+  const frames = React.useMemo(() => {
+    if (!set) return null;
+    const images = new Map();
+    return (i, priority) => {
+      let img = images.get(i);
+      if (!img || (img.complete && !img.naturalWidth)) {
+        img = new Image();
+        img.fetchPriority = priority;
+        img.src = drawing(set, i).src;
+        images.set(i, img);
+      }
+      if (priority === "high") img.fetchPriority = priority;
+      return img.decode();
+    };
+  }, [set]);
+
   useEffect(() => {
-    if (!set) return;
-    let mounted = true;
-    const urls = [
-      ...new Set([drawing(set, 1)?.src, drawing(set, 6)?.src]),
-    ].filter(Boolean);
-    Promise.all(
-      urls.map((src) => {
-        const img = new Image();
-        img.src = src;
-        return img.decode();
-      }),
-    ).then(
+    if (!frames) return;
+    let active = true;
+    // Warm only this outfit. Let the two closest angles load first.
+    async function preload() {
+      for (const pair of [[1, 7], [2, 6], [3, 5], [4]]) {
+        if (!active) return;
+        await Promise.allSettled(pair.map((i) => frames(i, "low")));
+      }
+    }
+    frames(0, "high").then(preload, preload);
+    return () => {
+      active = false;
+    };
+  }, [frames]);
+
+  useEffect(() => {
+    if (!frames) return;
+    let active = true;
+    // While dragging, keep the previous decoded pose until the latest one is ready.
+    frames(index, "high").then(
       () => {
-        if (mounted) setReady(true);
+        if (!active) return;
+        show(index);
+        failed(false);
       },
       () => {
-        if (mounted) failed(true);
+        if (active) failed(true);
       },
     );
     return () => {
-      mounted = false;
+      active = false;
     };
-  }, [set]);
-  if (frame && ready) {
-    const scale = frame.h / frame.size;
+  }, [frames, index]);
+
+  if (set && !missing) {
+    const frame = drawing(set, shown);
     return (
-      <span
+      <img
         className="turnDrawing"
+        draggable="false"
+        fetchPriority="high"
+        src={frame.src}
+        alt=""
         style={{
-          width: frame.cell * scale,
-          height: frame.h,
+          height: frame.height,
           top: frame.top,
-          backgroundImage: "url(" + frame.src + ")",
-          backgroundSize:
-            frame.width * scale + "px " + frame.height * scale + "px",
-          backgroundPosition:
-            (frame.cell / 2 - frame.x) * scale +
-            "px " +
-            -frame.y * scale +
-            "px",
           transform: frame.reverse ? "scaleX(-1)" : undefined,
         }}
       />
@@ -111,7 +132,7 @@ function RotationArt({ set, index, look }) {
   return (
     <>
       {valid ? (
-        <img draggable="false" src={look.image} alt="" />
+        <img draggable="false" fetchPriority="high" src={look.image} alt="" />
       ) : (
         valid === false && <span>进入档案添加透明立绘</span>
       )}
