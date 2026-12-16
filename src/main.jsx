@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { flushSync } from "react-dom";
 import { homeLook, wardrobe, withCostumes } from "./showcase";
+import { captureEntrance } from "./Reveal";
 import { motionQuery } from "./motion";
 import { createRoot } from "react-dom/client";
 import {
@@ -36,6 +37,7 @@ import "./desktop.css";
 import "./thumbnail.css";
 import "./portrait.css";
 import "./showcase.css";
+import "./reveal.css";
 
 import { IdeaBoard } from "./IdeaBoard";
 import "./board.css";
@@ -67,6 +69,8 @@ function App({ initial }) {
     [fault, failure] = useState(false),
     [conflict, setConflict] = useState(null),
     [scale, resize] = useState(1);
+  const [entry, setEntry] = useState(null);
+  const finishEntry = React.useCallback(() => setEntry(null), []);
   const all = React.useMemo(() => visibleCharacters(library), [library]);
   const dbState = useRef(initial),
     timer = useRef(null),
@@ -149,11 +153,16 @@ function App({ initial }) {
       pos.current = null;
       const hash = location.hash;
       const before = new URL(event.oldURL).hash;
-      const crossing =
-        (before.startsWith("#detail/") && (!hash || hash === "#home")) ||
-        ((!before || before === "#home") && hash.startsWith("#detail/"));
+      const entering =
+        (!before || before === "#home") && hash.startsWith("#detail/");
+      const leaving =
+        before.startsWith("#detail/") && (!hash || hash === "#home");
+      // Capture before React unmounts the turntable. Every home entry point
+      // goes through this route, including search and the thumbnail shelf.
+      setEntry(entering ? captureEntrance() : null);
       if (
-        crossing &&
+        leaving &&
+        !document.querySelector(".revealing") &&
         document.startViewTransition &&
         !document.hidden &&
         !matchMedia(motionQuery).matches
@@ -223,6 +232,7 @@ function App({ initial }) {
   useEffect(() => {
     function keys(e) {
       if (
+        entry ||
         document.querySelector("dialog[open]") ||
         e.defaultPrevented ||
         /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
@@ -255,6 +265,8 @@ function App({ initial }) {
     <context.Provider
       value={{
         all,
+        entry,
+        finishEntry,
         c,
         d,
         era,

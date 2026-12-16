@@ -1,6 +1,6 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import { ChevronsRight, MoonStar } from "lucide-react";
-import { go, useApp } from "./Common";
+import { useApp } from "./Common";
 import { motionQuery } from "./motion";
 
 const lines = {
@@ -10,57 +10,18 @@ const lines = {
   sylvia: "跟着萤火走，我带你回家。",
   aster: "星轨的尽头，藏着我们丢失的坐标。",
 };
-export function useCardEntry(route) {
-  const lock = useRef(null);
-  const [entry, set] = useState(null);
-  const finish = React.useCallback(() => {
-    lock.current = null;
-    set(null);
-  }, []);
-  useLayoutEffect(() => {
-    if (lock.current && route !== lock.current.hash) finish();
-  }, [route, finish]);
-  function enterCard(button, who) {
-    if (lock.current) return;
-    const source = button.closest(".tilt") || button.querySelector(".thumbHit");
-    const home = button.closest(".homeView");
-    if (
-      home &&
-      source &&
-      innerWidth >= 960 &&
-      !document.hidden &&
-      !matchMedia(motionQuery).matches
-    ) {
-      const origin = source.getBoundingClientRect();
-      const bounds = home.getBoundingClientRect();
-      const scale = bounds.width / 1440;
-      const small = source.classList.contains("thumbHit");
-      const copy = home.cloneNode(true);
-      copy.querySelectorAll("dialog").forEach((dialog) => dialog.remove());
-      const index = [...home.querySelectorAll(".thumbHit")].indexOf(source);
-      const card = small
-        ? copy.querySelectorAll(".thumbHit")[index]
-        : copy.querySelector(".tilt");
-      const holder = card.parentElement;
-      const slot = card.cloneNode(false);
-      slot.style.visibility = "hidden";
-      card.replaceWith(slot);
-      lock.current = {
-        hash: "#detail/" + who.id,
-        copy,
-        card,
-        small,
-        width: innerWidth / scale,
-        height: innerHeight / scale,
-        tint: holder.style.getPropertyValue("--tintColor"),
-        x: (origin.left + origin.width / 2 - innerWidth / 2) / scale,
-        y: (origin.top + origin.height / 2 - innerHeight / 2) / scale,
-      };
-      set(lock.current);
-    }
-    go("detail", who.id);
-  }
-  return { entry: entry?.hash === route ? entry : null, finish, enterCard };
+// Freeze the actual full-body drawing, including its current angle, while
+// the live detail stage decodes the first pose. The copy never receives input.
+export function captureEntrance() {
+  if (document.hidden || matchMedia(motionQuery).matches) return null;
+  const home = document.querySelector(".home .showroom");
+  if (!home) return null;
+  const copy = /** @type {HTMLElement} */ (home.cloneNode(true));
+  const figure = copy.querySelector(".turnFigure");
+  if (!figure) return null;
+  figure.remove();
+  copy.querySelectorAll("dialog").forEach((node) => node.remove());
+  return { copy, figure };
 }
 
 function Dial() {
@@ -100,30 +61,35 @@ function Dial() {
 export function Reveal({ entry, finish }) {
   const { d, c, look } = useApp(),
     back = useRef(null),
-    card = useRef(null),
+    figure = useRef(null),
     skip = useRef(null);
   useLayoutEffect(() => {
     const scenery = back.current,
-      front = card.current;
+      front = figure.current;
     scenery.append(entry.copy);
-    front.append(entry.card);
+    front.append(entry.figure);
     skip.current.focus({ preventScroll: true });
     const media = matchMedia(motionQuery);
     const timer = setTimeout(finish, 1920);
-    function escape(e) {
+    function handleKey(e) {
       if (e.key === "Escape") {
         e.preventDefault();
-        e.stopPropagation();
         finish();
       }
+      if (
+        e.key === "Tab" ||
+        ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")
+      )
+        e.preventDefault();
+      e.stopPropagation();
     }
-    window.addEventListener("keydown", escape, true);
+    window.addEventListener("keydown", handleKey, true);
     window.addEventListener("resize", finish);
     document.addEventListener("visibilitychange", finish);
     media.addEventListener("change", finish);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("keydown", escape, true);
+      window.removeEventListener("keydown", handleKey, true);
       window.removeEventListener("resize", finish);
       document.removeEventListener("visibilitychange", finish);
       media.removeEventListener("change", finish);
@@ -135,23 +101,10 @@ export function Reveal({ entry, finish }) {
   const length = Array.from(d.name).length;
   return (
     <>
-      <div
-        className="revealSky"
-        style={{ "--skyW": entry.width + "px", "--skyH": entry.height + "px" }}
-        aria-hidden="true"
-        inert
-      >
+      <div className="revealSky" aria-hidden="true" inert>
         <div className="arrivalWorld" />
         <div className="previousSky" ref={back} />
-        <div
-          className={"charging" + (entry.small ? " thumbs smallCharge" : "")}
-          ref={card}
-          style={{
-            "--startX": entry.x + "px",
-            "--startY": entry.y + "px",
-            "--tintColor": entry.tint,
-          }}
-        />
+        <div className="charging" ref={figure} />
         <div className="impact">
           <Dial />
           <div className="burst" />
@@ -171,7 +124,7 @@ export function Reveal({ entry, finish }) {
         </div>
         <div
           className="echoName"
-          style={{ fontSize: Math.min(360, 1850 / length) + "px" }}
+          style={{ fontSize: Math.min(360, 1850 / Math.max(1, length)) + "px" }}
         >
           {d.name}
         </div>

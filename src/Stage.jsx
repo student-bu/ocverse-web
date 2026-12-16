@@ -33,6 +33,7 @@ import { hasTransparentBackground } from "./transparent";
 import { Plinth, Moonlight, TurnStage } from "./TurnStage";
 import { wardrobe, skinFor } from "./showcase";
 import { Thumbnail } from "./Thumbnail";
+import { Reveal } from "./Reveal";
 import { PortraitStage } from "./PortraitStage";
 import { useCutout } from "./Cutout";
 function Navigation({ children = undefined }) {
@@ -515,7 +516,8 @@ function LookForm({ close }) {
   );
 }
 export function Detail() {
-  const { c, d, era, look, open, choose, cycle, arg } = useApp(),
+  const { c, d, era, look, open, choose, cycle, arg, entry, finishEntry } =
+      useApp(),
     [add, setAdd] = useState(false),
     [picker, pick] = useState(false);
   const archiveField = arg?.startsWith("read-") ? arg.slice(5) : "";
@@ -546,196 +548,202 @@ export function Detail() {
       : d.appearance;
   const edit = (k) => open("edit", k);
   return (
-    <main className="showroom" key={c.id}>
-      <Scene kind="harbor" />
-      <Moonlight />
-      <Plinth />
-      <Navigation />
-      <div className="living">
-        <PortraitStage entering={false}>
-          <Character />
-        </PortraitStage>
-      </div>
-      <section className="profileSide" aria-label="角色档案">
-        <div className="line">
-          <button className="worldLink" onClick={() => open("world")}>
-            <Folder size={18} />
-            <span>{d.world || "未设置世界观"}</span>
-          </button>
-          <button className="eraPicker" onClick={() => open("eras")}>
-            <img src={svg.active} alt="" />
-            <span>{era.label}</span>
-            <ChevronDown size={16} />
-          </button>
+    <main className={entry ? "showroom revealing" : "showroom"} key={c.id}>
+      <div className="detailContent" inert={!!entry}>
+        <Scene kind="harbor" />
+        <Moonlight />
+        <Plinth />
+        <Navigation />
+        <div className="living">
+          <PortraitStage entering={!!entry}>
+            <Character />
+          </PortraitStage>
         </div>
-        <div className="profileName">
-          <h1
-            title={d.name}
-            style={{
-              fontSize: d.name.length > 9 ? 36 : d.name.length > 5 ? 50 : 86,
-            }}
-          >
-            {d.name}
-          </h1>
-          {d.role && <span title={d.role}>✦ {d.role}</span>}
-        </div>
-        <div className="profileGlass">
-          <h3>
-            基础设定
-            <i />
-          </h3>
-          <div className="vitals">
-            <button onClick={() => edit("age")}>
-              <small>年龄</small>
-              <span>
-                <b style={{ fontSize: d.age.length > 3 ? 20 : 36 }}>
-                  {d.age || "—"}
-                </b>{" "}
-                岁
-              </span>
+        <section className="profileSide" aria-label="角色档案">
+          <div className="line">
+            <button className="worldLink" onClick={() => open("world")}>
+              <Folder size={18} />
+              <span>{d.world || "未设置世界观"}</span>
             </button>
-            <button
-              onClick={() =>
-                d.personality ? read("personality") : edit("personality")
-              }
-            >
-              <small>性格</small>
-              <span>
-                <b>{persona[0] || "待填写"}</b>
-                {persona.slice(1).join("，")}
-              </span>
+            <button className="eraPicker" onClick={() => open("eras")}>
+              <img src={svg.active} alt="" />
+              <span>{era.label}</span>
+              <ChevronDown size={16} />
             </button>
           </div>
-          <button
-            className="profileField"
-            onClick={() =>
-              d.appearance ? read("appearance") : edit("appearance")
-            }
-          >
-            <small>外貌</small>
-            <span>{display || "待填写"}</span>
-          </button>
-          <button
-            className="profileField biography"
-            onClick={() => (d.story ? read("story") : edit("story"))}
-          >
-            <h3>角色经历</h3>
-            <span>{d.story || "记录角色的第一段经历…"}</span>
-          </button>
-        </div>
-      </section>
-      <section className="resources" aria-label="角色素材与操作">
-        <div className="materialGlass">
-          <button className="line" onClick={() => open("gallery")}>
+          <div className="profileName">
+            <h1
+              title={d.name}
+              style={{
+                fontSize: d.name.length > 9 ? 36 : d.name.length > 5 ? 50 : 86,
+              }}
+            >
+              {d.name}
+            </h1>
+            {d.role && <span title={d.role}>✦ {d.role}</span>}
+          </div>
+          <div className="profileGlass">
             <h3>
-              图片素材 <small>{String(c.pics.length).padStart(2, "0")}</small>
+              基础设定
+              <i />
             </h3>
-            <span>
-              查看全部 <ChevronRight size={16} />
-            </span>
-          </button>
-          <div className="materialGrid">
-            {c.pics.slice(0, 4).map((p, i) => (
-              <button
-                key={p.id}
-                onClick={() => open("view", String(i))}
-                title={p.title}
-              >
-                <Art src={p.src} alt={p.tag} />
+            <div className="vitals">
+              <button onClick={() => edit("age")}>
+                <small>年龄</small>
                 <span>
-                  {{
-                    立绘: "角色立绘",
-                    服装: "服装细节",
-                    表情: "神情特写",
-                    侧颜: p.src === art.side ? "兜帽侧颜" : "侧颜",
-                  }[p.tag] ||
-                    p.tag ||
-                    p.title}
+                  <b style={{ fontSize: d.age.length > 3 ? 20 : 36 }}>
+                    {d.age || "—"}
+                  </b>{" "}
+                  岁
                 </span>
               </button>
-            ))}
-            {c.pics.length < 4 && (
-              <button aria-label="添加图片素材" onClick={() => open("gallery")}>
-                <ImagePlus /> 添加图片
+              <button
+                onClick={() =>
+                  d.personality ? read("personality") : edit("personality")
+                }
+              >
+                <small>性格</small>
+                <span>
+                  <b>{persona[0] || "待填写"}</b>
+                  {persona.slice(1).join("，")}
+                </span>
               </button>
+            </div>
+            <button
+              className="profileField"
+              onClick={() =>
+                d.appearance ? read("appearance") : edit("appearance")
+              }
+            >
+              <small>外貌</small>
+              <span>{display || "待填写"}</span>
+            </button>
+            <button
+              className="profileField biography"
+              onClick={() => (d.story ? read("story") : edit("story"))}
+            >
+              <h3>角色经历</h3>
+              <span>{d.story || "记录角色的第一段经历…"}</span>
+            </button>
+          </div>
+        </section>
+        <section className="resources" aria-label="角色素材与操作">
+          <div className="materialGlass">
+            <button className="line" onClick={() => open("gallery")}>
+              <h3>
+                图片素材 <small>{String(c.pics.length).padStart(2, "0")}</small>
+              </h3>
+              <span>
+                查看全部 <ChevronRight size={16} />
+              </span>
+            </button>
+            <div className="materialGrid">
+              {c.pics.slice(0, 4).map((p, i) => (
+                <button
+                  key={p.id}
+                  onClick={() => open("view", String(i))}
+                  title={p.title}
+                >
+                  <Art src={p.src} alt={p.tag} />
+                  <span>
+                    {{
+                      立绘: "角色立绘",
+                      服装: "服装细节",
+                      表情: "神情特写",
+                      侧颜: p.src === art.side ? "兜帽侧颜" : "侧颜",
+                    }[p.tag] ||
+                      p.tag ||
+                      p.title}
+                  </span>
+                </button>
+              ))}
+              {c.pics.length < 4 && (
+                <button
+                  aria-label="添加图片素材"
+                  onClick={() => open("gallery")}
+                >
+                  <ImagePlus /> 添加图片
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="powerButtons">
+            <Magic />
+            <Magic ideas />
+          </div>
+          <div className="actions">
+            {[
+              ["edit", "编辑设定"],
+              ["export", "导出档案"],
+              ["history", "修改历史"],
+              ["share", "分享"],
+            ].map(([k, v]) => (
+              <button
+                key={k}
+                className={k === "edit" ? "primary" : ""}
+                onClick={() => open(k)}
+              >
+                <img alt="" src={svg[k]} />
+                {v}
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="collectionBar looksBar" aria-label="皮肤切换">
+          <button title="查看全部形象" onClick={() => pick(true)}>
+            角色皮肤 <small>{String(slots.length).padStart(2, "0")}</small>
+            <ChevronDown size={15} />
+          </button>
+          <div className="lookChoices">
+            {slots.slice(start, start + 3).map((i) => {
+              const l = stageLook(c.looks[i]);
+              return (
+                <button
+                  key={i}
+                  aria-pressed={i === era.look}
+                  style={{ "--cloth": l.tone }}
+                  onClick={() => choose(c, { outfit: i })}
+                >
+                  <Art
+                    src={
+                      l.image === art.hood
+                        ? "/art/frames/luna/pose-1.webp"
+                        : l.image
+                    }
+                    alt=""
+                    className={l.fit === "full" ? "costumeThumb" : ""}
+                  />
+                  <span>{l.title}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="lookTools">
+            <button
+              onClick={() => setAdd(true)}
+              title="添加立绘"
+              aria-label="添加立绘"
+            >
+              <Plus size={16} />
+            </button>
+            {slots.length > 1 && (
+              <>
+                <button aria-label="上一套" onClick={() => cycle(-1)}>
+                  <ArrowLeft size={18} />
+                </button>
+                <span>
+                  {String(active + 1).padStart(2, "0")} /{" "}
+                  {String(slots.length).padStart(2, "0")}
+                </span>
+                <button aria-label="下一套" onClick={() => cycle(1)}>
+                  <ArrowRight size={18} />
+                </button>
+              </>
             )}
           </div>
-        </div>
-        <div className="powerButtons">
-          <Magic />
-          <Magic ideas />
-        </div>
-        <div className="actions">
-          {[
-            ["edit", "编辑设定"],
-            ["export", "导出档案"],
-            ["history", "修改历史"],
-            ["share", "分享"],
-          ].map(([k, v]) => (
-            <button
-              key={k}
-              className={k === "edit" ? "primary" : ""}
-              onClick={() => open(k)}
-            >
-              <img alt="" src={svg[k]} />
-              {v}
-            </button>
-          ))}
-        </div>
-      </section>
-      <section className="collectionBar looksBar" aria-label="皮肤切换">
-        <button title="查看全部形象" onClick={() => pick(true)}>
-          角色皮肤 <small>{String(slots.length).padStart(2, "0")}</small>
-          <ChevronDown size={15} />
-        </button>
-        <div className="lookChoices">
-          {slots.slice(start, start + 3).map((i) => {
-            const l = stageLook(c.looks[i]);
-            return (
-              <button
-                key={i}
-                aria-pressed={i === era.look}
-                style={{ "--cloth": l.tone }}
-                onClick={() => choose(c, { outfit: i })}
-              >
-                <Art
-                  src={
-                    l.image === art.hood
-                      ? "/art/frames/luna/pose-1.webp"
-                      : l.image
-                  }
-                  alt=""
-                  className={l.fit === "full" ? "costumeThumb" : ""}
-                />
-                <span>{l.title}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="lookTools">
-          <button
-            onClick={() => setAdd(true)}
-            title="添加立绘"
-            aria-label="添加立绘"
-          >
-            <Plus size={16} />
-          </button>
-          {slots.length > 1 && (
-            <>
-              <button aria-label="上一套" onClick={() => cycle(-1)}>
-                <ArrowLeft size={18} />
-              </button>
-              <span>
-                {String(active + 1).padStart(2, "0")} /{" "}
-                {String(slots.length).padStart(2, "0")}
-              </span>
-              <button aria-label="下一套" onClick={() => cycle(1)}>
-                <ArrowRight size={18} />
-              </button>
-            </>
-          )}
-        </div>
-      </section>
+        </section>
+      </div>
+      {entry && <Reveal entry={entry} finish={finishEntry} />}
       {field && (
         <Modal wide title={fields[field]} close={closeReader}>
           <div className="line">

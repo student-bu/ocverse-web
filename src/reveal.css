@@ -1,13 +1,9 @@
-.revealing.detailView {
-  animation: none;
-  overflow: visible;
+.detailContent {
+  display: contents;
 }
 .revealSky {
   position: absolute;
-  inset: 50% auto auto 50%;
-  width: var(--skyW);
-  height: var(--skyH);
-  transform: translate(-50%, -50%);
+  inset: var(--edge-y) var(--edge-x);
   background: #080917;
   z-index: 2;
   pointer-events: none;
@@ -28,7 +24,7 @@
       transparent 76%
     ),
     linear-gradient(#090b1dc9, #0a092196),
-    center/1920px auto no-repeat var(--scene);
+    center/cover no-repeat var(--scene);
   animation: worldIn 1.24s both;
 }
 @keyframes worldIn {
@@ -49,15 +45,10 @@
   margin: -450px -720px;
   animation: lockScene 0.37s ease-out both;
 }
-.previousSky .homeView {
+.previousSky .showroom {
   zoom: 1;
-  animation: none;
 }
-.previousSky .homeBg {
-  animation: none;
-}
-.previousSky .thumbs,
-.charging .thumbHit {
+.previousSky .showroom * {
   animation: none;
 }
 @keyframes lockScene {
@@ -74,60 +65,47 @@
     visibility: hidden;
   }
 }
-.charging {
-  width: 396px;
-  height: 500px;
-  margin: -250px -198px;
-  border-radius: 28px;
-  perspective: 900px;
+.revealSky .charging {
+  width: 460px;
+  height: 681px;
+  margin: -450px -230px;
+  transform-origin: 50% 56%;
   animation: collect 0.53s cubic-bezier(0.44, 0.03, 0.56, 0.98) both;
 }
-.charging .tilt,
-.charging .thumbHit {
-  width: 100%;
-  height: 100%;
+.charging .turnFigure {
+  left: 0;
 }
-.charging.smallCharge {
-  width: 84px;
-  height: 96px;
-  margin: -48px -42px;
-  --power: 3.5;
-  border-radius: 16px;
-}
-.charging:after {
+.charging::before {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow:
-    inset 0 0 38px var(--tone),
-    inset 0 0 3px 2px #fff,
-    0 0 48px var(--tone);
-  animation: ignite 0.44s ease-in both;
+  inset: 20px -48px -50px;
+  background: radial-gradient(ellipse, var(--accent), transparent 69%);
+  animation: ignite 0.38s ease-in both;
 }
 @keyframes ignite {
-  0% {
+  from {
     opacity: 0;
+    transform: scale(0.55);
   }
   to {
-    opacity: 1;
+    opacity: 0.92;
+    transform: scale(1.2);
   }
 }
 @keyframes collect {
   from {
-    transform: perspective(950px) translate3d(var(--startX), var(--startY), 0);
+    transform: perspective(950px) rotateY(0);
   }
-  58% {
-    transform: perspective(950px) rotateY(-38deg) rotateZ(-5deg)
-      scale(var(--power, 0.81));
+  55% {
+    transform: perspective(950px) translateY(42px) rotateY(-28deg) scale(0.92);
   }
-  85% {
+  82% {
     opacity: 1;
-    transform: perspective(950px) rotateY(84deg) scale(var(--power, 0.85));
+    transform: perspective(950px) translateY(68px) rotateY(79deg) scale(0.86);
   }
   to {
     opacity: 0;
-    transform: perspective(950px) rotateY(90deg) scaleY(1.22);
+    transform: perspective(950px) translateY(68px) rotateY(90deg) scaleY(1.2);
     visibility: hidden;
   }
 }
@@ -308,7 +286,7 @@
 }
 .revealing .portraitPlane {
   z-index: 3;
-  transform-origin: 349px center;
+  transform-origin: 50% 100%;
   animation: land 1.9s both;
 }
 .revealing .actor {
@@ -318,7 +296,7 @@
   0%,
   41% {
     opacity: 0;
-    transform: translateX(371px) scale(1.18);
+    transform: scale(1.18);
     filter: brightness(0);
   }
   45% {
@@ -326,7 +304,7 @@
     filter: brightness(0.04);
   }
   51% {
-    transform: translateX(371px) scale(1.035);
+    transform: scale(1.035);
     filter: brightness(0.07);
   }
   58% {
@@ -334,7 +312,7 @@
   }
   65%,
   76% {
-    transform: translateX(371px) scale(1.02);
+    transform: scale(1.02);
     filter: none;
   }
   76% {
@@ -372,7 +350,8 @@
 }
 .echoName {
   width: 1250px;
-  margin-left: -660px;
+  margin-left: -625px;
+  text-align: center;
   line-height: 1;
   font-family: "EB Garamond", serif;
   letter-spacing: -0.05em;
@@ -471,11 +450,14 @@
     opacity: 1;
   }
 }
+.revealing nav :is(.new, .account) {
+  visibility: hidden;
+}
 .skipReveal {
   position: absolute;
   z-index: 7;
-  right: 40px;
-  top: 36px;
+  right: calc(56px + var(--edge-x));
+  top: calc(25px + var(--edge-y));
   background: #101021bb;
 }
 .skipReveal small {
@@ -487,35 +469,37 @@
     opacity: 0;
   }
 }
-.revealing .bento > *,
-.revealing .portraitSwitch,
-.revealing .costume,
-.revealing .return {
+.revealing .profileSide > *,
+.revealing .resources > * {
   animation: panelEntry 0.24s var(--ease) both;
-  animation-delay: calc(1.43s + 50ms * var(--step, 0));
+  animation-delay: calc(1.43s + 60ms * var(--step, 0));
 }
-.revealing .bento > :nth-child(2) {
+.revealing .profileSide > * {
+  --slide: -24px;
+}
+.revealing .profileSide > :nth-child(2),
+.revealing .resources > :nth-child(2) {
   --step: 1;
 }
-.revealing .bento > :nth-child(3) {
+.revealing .profileSide > :nth-child(3),
+.revealing .resources > :nth-child(3) {
   --step: 2;
 }
-.revealing .bento > :nth-child(4) {
-  --step: 3;
+.revealing .detailContent :is(nav, .looksBar, .portraitSwitch) {
+  animation: restoreControls 0.23s 1.64s both;
 }
-.revealing .bento > :nth-child(5) {
-  --step: 4;
-}
-.revealing .bento > :nth-child(6) {
-  --step: 5;
-}
-.revealing :is(.portraitSwitch, .costume, .return) {
-  --step: 4;
+@keyframes restoreControls {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes panelEntry {
   from {
     opacity: 0;
-    transform: translate3d(24px, 0, 0);
+    transform: translate3d(var(--slide, 24px), 0, 0);
   }
   to {
     opacity: 1;
