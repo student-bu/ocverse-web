@@ -5,7 +5,7 @@ import { motionQuery } from "./motion";
 import { useCutout } from "./Cutout";
 
 export function Thumbnail({ who }) {
-  const { c, choose, enterCard } = useApp();
+  const { c, choose } = useApp();
   const data = profile(who),
     look = stageLook(who.looks[period(who).look] || who.looks[0]);
   const layer = useCutout(look.image) && look.scene;
@@ -50,10 +50,8 @@ export function Thumbnail({ who }) {
       onPointerEnter={move}
       onPointerLeave={leave}
       onPointerCancel={leave}
-      onClick={(e) =>
-        selected ? enterCard(e.currentTarget, who) : choose(who)
-      }
-      onDoubleClick={(e) => enterCard(e.currentTarget, who)}
+      onClick={() => choose(who, { enter: selected })}
+      onDoubleClick={() => choose(who, { enter: true })}
     >
       <span className="thumbHit">
         <span className={"thumbFace" + (layer ? " layered" : "")}>

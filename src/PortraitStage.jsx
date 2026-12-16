@@ -1,17 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Waves,
-  Image as Photo,
-  Film,
-  Upload,
-  Trash2,
-  RotateCcw,
-  Play,
-} from "lucide-react";
+import { Waves, Film, Upload, Trash2, RotateCcw, Play } from "lucide-react";
 import { Modal, useApp } from "./Common";
 import { uid } from "./model";
 import { useVisible, useReducedMotion } from "./motion";
 import { transparentFrame, attachPerformance } from "./portraitMedia";
+import { skinFor } from "./showcase";
+import { StopMotion } from "./StopMotion";
+import { frameSet } from "./frameSets";
 import { mountRig, poseFor } from "./portraitRig";
 import { useCutout } from "./Cutout";
 
@@ -438,14 +433,25 @@ export function PortraitStage({ children, entering }) {
   const [live, toggle] = useState(true),
     [edit, manage] = useState(false),
     [serial, replay] = useState(0);
-  const motion = live && !reduced,
+  const skin = skinFor(look);
+  const stillOnly =
+    skin && !look.introVideoUrl && !look.idleVideoUrl && !look.video;
+  const motion = live && !reduced && !stillOnly,
     run = visible && !edit && !entering && motion;
   const key = c.id + "-" + era.look + "-" + serial;
+  const [failedSet, markFailed] = useState(null);
+  const base = frameSet(c.id, look);
+  const useFrames =
+    base &&
+    failedSet !== base &&
+    !look.introVideoUrl &&
+    !look.idleVideoUrl &&
+    !look.video;
   function restart() {
     toggle(true);
     replay((n) => n + 1);
   }
-  const fx = motion && !entering && look.image;
+  const fx = motion && !entering && look.image && !useFrames;
   return (
     <>
       {fx && (
@@ -456,7 +462,19 @@ export function PortraitStage({ children, entering }) {
       )}
       <div className="portraitPlane">
         <div className="stillArtwork">{children}</div>
-        {motion && <Performance key={key} running={run} entering={entering} />}
+        {motion &&
+          (useFrames ? (
+            <StopMotion
+              base={base}
+              key={base}
+              serial={serial}
+              running={run}
+              entering={entering}
+              onFailed={() => markFailed(base)}
+            />
+          ) : (
+            <Performance key={key} running={run} entering={entering} />
+          ))}
       </div>
       {fx && (
         <div aria-hidden="true" className={"airDust" + (run ? "" : " resting")}>
@@ -466,38 +484,48 @@ export function PortraitStage({ children, entering }) {
         </div>
       )}
       <div className="portraitSwitch" role="group" aria-label="立绘展示">
-        <button
-          title={reduced ? "系统已开启减少动态效果" : "播放出场与待机"}
-          aria-pressed={motion}
-          disabled={reduced}
-          onClick={() => toggle(true)}
-        >
-          <Waves size={16} />
-          动态
-        </button>
-        <button
-          aria-pressed={!motion}
-          onClick={() => toggle(false)}
-          title="静态原画"
-        >
-          <Photo size={15} />
-          原画
-        </button>
-        <button
-          title="重播完整出场"
-          aria-label="重播完整出场"
-          disabled={
-            reduced ||
-            (!look.image &&
-              !look.introVideoUrl &&
-              !look.idleVideoUrl &&
-              !look.video)
-          }
-          onClick={restart}
-        >
-          <RotateCcw size={15} />
-          重播
-        </button>
+        {stillOnly ? (
+          <span className="skinCaption">✦　{look.title}</span>
+        ) : (
+          <>
+            <button
+              title={
+                reduced
+                  ? "系统已开启减少动态效果"
+                  : useFrames
+                    ? "播放五帧定格动画"
+                    : "播放出场与待机"
+              }
+              aria-pressed={motion}
+              disabled={reduced}
+              onClick={() => toggle(true)}
+            >
+              <Waves size={16} />
+              {useFrames ? "定格动作" : "动态立绘"}
+            </button>
+            <button
+              aria-pressed={!motion}
+              onClick={() => toggle(false)}
+              title="静态原画"
+            >
+              静态原画
+            </button>
+            <button
+              title="重播完整出场"
+              aria-label="重播完整出场"
+              disabled={
+                reduced ||
+                (!look.image &&
+                  !look.introVideoUrl &&
+                  !look.idleVideoUrl &&
+                  !look.video)
+              }
+              onClick={restart}
+            >
+              <RotateCcw size={15} />
+            </button>
+          </>
+        )}
         <button
           aria-label="设置形象微视频"
           title="设置形象微视频"

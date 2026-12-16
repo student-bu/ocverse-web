@@ -1,0 +1,47 @@
+.turnLayer {
+  position: absolute;
+  height: 101%;
+  overflow: hidden;
+  aspect-ratio: 1;
+  left: 50%;
+  top: 2.6%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.turnLayer img {
+  position: absolute;
+  width: 400%;
+  height: 300%;
+  max-width: none;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.turnControl {
+  position: absolute;
+  z-index: 2;
+  left: 20px;
+  top: 20px;
+  height: 36px;
+  min-width: 78px;
+  padding: 0 10px;
+  gap: 6px;
+  background: #0d0c20b8;
+  border: 1px solid #ffffff35;
+  border-radius: 20px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(10px);
+}
+.turnControl:hover {
+  border-color: var(--accent);
+}
+.turnControl svg {
+  color: var(--accent);
+}
+.card:has(.turnControl) .enter:active {
+  cursor: grabbing;
+}
+.stage .stopMotion .actor {
+  animation: none;
+}

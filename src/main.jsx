@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import { flushSync } from "react-dom";
-import { useCardEntry } from "./Reveal";
+import { homeLook, wardrobe, withCostumes } from "./showcase";
 import { motionQuery } from "./motion";
 import { createRoot } from "react-dom/client";
 import {
@@ -35,7 +35,7 @@ import "./studio.css";
 import "./desktop.css";
 import "./thumbnail.css";
 import "./portrait.css";
-import "./reveal.css";
+import "./showcase.css";
 
 import { IdeaBoard } from "./IdeaBoard";
 import "./board.css";
@@ -67,7 +67,6 @@ function App({ initial }) {
     [fault, failure] = useState(false),
     [conflict, setConflict] = useState(null),
     [scale, resize] = useState(1);
-  const { entry, finish, enterCard } = useCardEntry(route);
   const all = React.useMemo(() => visibleCharacters(library), [library]);
   const dbState = useRef(initial),
     timer = useRef(null),
@@ -86,7 +85,8 @@ function App({ initial }) {
   let c = all.find((x) => x.id === (id || focus)) || all[0],
     d = profile(c),
     era = period(c),
-    sourceLook = c.looks[era.look] || c.looks[0],
+    sourceLook =
+      page === "home" ? homeLook(c) : c.looks[era.look] || c.looks[0],
     look = React.useMemo(() => stageLook(sourceLook), [sourceLook]),
     Screen = screens[page];
   const toast = (m, action) => {
@@ -142,31 +142,20 @@ function App({ initial }) {
   }, [id, page]);
   useEffect(() => {
     function fit() {
-      resize(
-        window.innerWidth >= 960
-          ? Math.max(
-              0.65,
-              Math.min(
-                window.innerWidth / 1440,
-                window.innerHeight / 900,
-                1.32,
-              ),
-            )
-          : 1,
-      );
+      resize(Math.min(window.innerWidth / 1440, window.innerHeight / 900));
     }
     const sync = (event) => {
       serial++;
       pos.current = null;
       const hash = location.hash;
-      const leaving =
-        new URL(event.oldURL).hash.startsWith("#detail/") &&
-        (!hash || hash === "#home");
+      const before = new URL(event.oldURL).hash;
+      const crossing =
+        (before.startsWith("#detail/") && (!hash || hash === "#home")) ||
+        ((!before || before === "#home") && hash.startsWith("#detail/"));
       if (
-        leaving &&
+        crossing &&
         document.startViewTransition &&
         !document.hidden &&
-        !document.querySelector(".revealing") &&
         !matchMedia(motionQuery).matches
       ) {
         document.startViewTransition(() => {
@@ -190,16 +179,17 @@ function App({ initial }) {
     let updated = target;
     if (activate) updated = { ...target, era: activate };
     if (outfit != null) updated = changeEra(updated, { look: outfit });
-    const l = stageLook(updated.looks[period(updated).look]);
+    const l =
+      page === "home" && !enter
+        ? homeLook(updated)
+        : stageLook(updated.looks[period(updated).look]);
     try {
       await Promise.all(
-        [l.scene, page !== "home" || enter ? l.image : null, updated.cover]
-          .filter(Boolean)
-          .map((src) => {
-            let img = new Image();
-            img.src = src;
-            return img.decode();
-          }),
+        [l.scene, l.image, updated.cover].filter(Boolean).map((src) => {
+          let img = new Image();
+          img.src = src;
+          return img.decode();
+        }),
       );
     } catch {
       if (serial === request) {
@@ -221,15 +211,18 @@ function App({ initial }) {
       pos.current = next;
       choose(all[next]);
     } else if (page === "detail" && c.looks.length > 1) {
-      let next = clamp((pos.current ?? era.look) + delta, c.looks.length);
+      const slots = wardrobe(c);
+      const next = clamp(
+        (pos.current ?? slots.indexOf(era.look)) + delta,
+        slots.length,
+      );
       pos.current = next;
-      choose(c, { outfit: next });
+      choose(c, { outfit: slots[next] });
     }
   }
   useEffect(() => {
     function keys(e) {
       if (
-        entry ||
         document.querySelector("dialog[open]") ||
         e.defaultPrevented ||
         /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
@@ -262,9 +255,6 @@ function App({ initial }) {
     <context.Provider
       value={{
         all,
-        entry,
-        finish,
-        enterCard,
         c,
         d,
         era,
@@ -287,7 +277,7 @@ function App({ initial }) {
           "--tone": look.tone,
           "--scene": 'url("' + look.scene + '")',
           "--hue": look.hue + "deg",
-          "--scale": scale,
+          "--scale": mode ? scale : 1,
         }}
       >
         <div className={mode ? "canvas" : "pages"}>
@@ -351,7 +341,7 @@ request.onerror = fail;
 request.onsuccess = async () => {
   try {
     const { list: initial } = await commitLibrary(request.result, (stored) => ({
-      list: stored ? withSampleArt(stored) : seed(),
+      list: withCostumes(stored ? withSampleArt(stored) : seed()),
     }));
     root.render(<App initial={initial} />);
   } catch {

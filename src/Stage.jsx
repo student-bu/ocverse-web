@@ -19,7 +19,7 @@ import {
   X,
   ImagePlus,
 } from "lucide-react";
-import { Art, Avatar, Arrows, Modal, Upload, useApp, go } from "./Common";
+import { Art, Avatar, Modal, Upload, useApp } from "./Common";
 import {
   profile,
   art,
@@ -30,202 +30,13 @@ import {
   stageLook,
 } from "./model";
 import { hasTransparentBackground } from "./transparent";
+import { Plinth, Moonlight, TurnStage } from "./TurnStage";
+import { wardrobe, skinFor } from "./showcase";
 import { Thumbnail } from "./Thumbnail";
 import { PortraitStage } from "./PortraitStage";
-import { Reveal } from "./Reveal";
 import { useCutout } from "./Cutout";
-function TiltCard() {
-  const { c, d, look, all, update, enterCard } = useApp(),
-    ref = useRef(null);
-  useEffect(() => {
-    const area = ref.current,
-      face = area.firstChild,
-      media = matchMedia("(prefers-reduced-motion: reduce)");
-    let x = 0,
-      y = 0,
-      u = 0,
-      v = 0,
-      down = null,
-      drag = false,
-      frame = 0,
-      last = 0,
-      rest;
-    function draw() {
-      face.style.setProperty("--x", x);
-      face.style.setProperty("--y", y);
-    }
-    function tick(t) {
-      const k = 1 - Math.exp(-Math.max(1, t - last) / 70);
-      last = t;
-      frame = 0;
-      if (rest) {
-        let p = Math.max(0, 1 - (t - rest.start) / 280);
-        x = rest.x * p ** 3;
-        y = rest.y * p ** 3;
-        if (!p) rest = null;
-      } else {
-        x += (u - x) * k;
-        y += (v - y) * k;
-      }
-      draw();
-      if (rest || Math.abs(x - u) + Math.abs(y - v) > 0.0002)
-        frame = requestAnimationFrame(tick);
-    }
-    function run() {
-      if (!frame) {
-        last = performance.now();
-        frame = requestAnimationFrame(tick);
-      }
-    }
-    function reset() {
-      down = null;
-      u = v = 0;
-      if (media.matches) {
-        x = y = 0;
-        rest = null;
-        draw();
-        return;
-      }
-      rest = { x, y, start: performance.now() };
-      run();
-    }
-    function move(e) {
-      if (!e.isPrimary) return;
-      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6)
-        drag = true;
-      if (media.matches || (e.pointerType === "touch" && !down)) return;
-      const r = area.getBoundingClientRect(),
-        limit = (t) => Math.max(-1, Math.min(1, t));
-      u = limit(((e.clientX - r.left) * 2) / r.width - 1);
-      v = limit(((e.clientY - r.top) * 2) / r.height - 1);
-      rest = null;
-      run();
-    }
-    const ac = new AbortController();
-    function listen(event, fn) {
-      area.addEventListener(event, fn, { capture: true, signal: ac.signal });
-    }
-    listen("pointerdown", (e) => {
-      if (e.button || !e.isPrimary) return;
-      drag = false;
-      down = { x: e.clientX, y: e.clientY };
-      e.target.setPointerCapture(e.pointerId);
-      move(e);
-    });
-    listen("pointermove", move);
-    listen("pointerleave", () => {
-      if (!down) reset();
-    });
-    listen("pointerup", (e) => {
-      move(e);
-      reset();
-    });
-    listen("pointercancel", () => {
-      drag = true;
-      reset();
-    });
-    listen("click", (e) => {
-      if (e.detail && drag) {
-        e.stopPropagation();
-        e.preventDefault();
-      }
-      drag = false;
-    });
-    media.addEventListener("change", reset);
-    return () => {
-      ac.abort();
-      cancelAnimationFrame(frame);
-      media.removeEventListener("change", reset);
-    };
-  }, []);
-  // Let the active cutout and display font decode before the reveal.
-  useEffect(() => {
-    if (!look.image) return;
-    const image = new Image();
-    image.src = look.image;
-    image.decode().catch(() => {});
-    document.fonts.load('108px "EB Garamond"').catch(() => {});
-  }, [look.image]);
-  const last = useRef({ c, look }),
-    [prior, keep] = useState(null);
-  React.useLayoutEffect(() => {
-    const old = last.current;
-    last.current = { c, look };
-    if (
-      old.c.id === c.id ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      keep(null);
-      return;
-    }
-    const delta = all.indexOf(c) - all.findIndex((a) => a.id === old.c.id);
-    keep({
-      ...old,
-      dir: (Math.abs(delta) === all.length - 1 ? -1 : 1) * Math.sign(delta),
-    });
-    const timer = setTimeout(() => keep(null), 260);
-    return () => clearTimeout(timer);
-  }, [c.id]);
-  function portrait(who, style, was = false) {
-    const src =
-      who.id === "luna" && who.cover === art.luna ? art.close : who.cover;
-    return (
-      <div
-        className={"cardArt" + (was ? " leaving" : prior ? " arriving" : "")}
-        key={who.id}
-        aria-hidden="true"
-        style={{
-          "--offset": (prior?.dir || 1) * 10 + "px",
-          "--scene": 'url("' + style.scene + '")',
-          "--hue": style.hue + "deg",
-        }}
-      >
-        <div className="far" />
-        <Art
-          src={src}
-          tile={who.tile}
-          alt={profile(who).name}
-          className="near"
-        />
-      </div>
-    );
-  }
-  return (
-    <div ref={ref} className="tilt">
-      <div className="card">
-        {prior && portrait(prior.c, prior.look, true)}
-        {portrait(c, look)}
-        <button
-          className="enter"
-          onClick={(event) => enterCard(event.currentTarget, c)}
-          aria-label={"查看角色 " + d.name}
-        >
-          <span
-            key={c.id}
-            className={prior ? "cardCaption" : ""}
-            title={[d.name, d.role].filter(Boolean).join(" · ")}
-          >
-            <b className={d.name.length > 10 ? "longName" : ""}>{d.name}</b>
-            {d.role}
-          </span>
-          <i>
-            <ArrowUpRight size={23} />
-          </i>
-        </button>
-        <button
-          className="star round"
-          aria-label={c.fav ? "取消收藏" : "收藏"}
-          aria-pressed={c.fav}
-          onClick={() => update({ ...c, fav: !c.fav })}
-        >
-          <Star size={18} fill={c.fav ? "currentColor" : "none"} />
-        </button>
-      </div>
-    </div>
-  );
-}
-export function Home() {
-  const { c, all, open, choose, cycle } = useApp(),
+function Navigation({ children = undefined }) {
+  const { all, open, choose, page } = useApp(),
     [panel, set] = useState(""),
     [query, search] = useState(""),
     [only, filter] = useState(false);
@@ -254,20 +65,18 @@ export function Home() {
         .includes(query.trim().toLowerCase())
     );
   });
-  const i = all.indexOf(c),
-    max = Math.max(0, all.length - 9);
-  const [start, scroll] = useState(() => Math.min(max, Math.max(0, i - 4)));
-  React.useLayoutEffect(() => {
-    scroll((s) => (i < s ? i : i >= s + 9 ? i - 8 : s));
-  }, [i]);
   return (
-    <main className="homeView">
-      <Scene kind="homeBg" />
-      <img className="ambient" src={svg.ambient} alt="" />
+    <>
       <nav>
         <strong>
           <MoonStar size={32} /> OCverse
         </strong>
+        {page === "detail" && (
+          <button className="returnShelf" onClick={() => open("home")}>
+            <ArrowLeft size={18} />
+            我的角色
+          </button>
+        )}
         <button className="find" onClick={() => show("搜索角色")}>
           <Search size={18} />
           <span>搜索角色</span>
@@ -285,60 +94,20 @@ export function Home() {
           W
         </button>
       </nav>
-      <section className="hero">
-        <TiltCard />
-        <Arrows onMove={cycle} />
-      </section>
-      <section className="shelf">
-        <div className="line">
-          <h3>
-            我的角色 <small>{all.length}</small>
-          </h3>
-          <button onClick={() => show("全部角色")}>
-            <Grid2X2 size={16} />
-            查看全部
-          </button>
-        </div>
-        {max > 0 && (
-          <div className="railNav">
-            <button
-              className="round"
-              disabled={!start}
-              aria-label="向前浏览角色"
-              onClick={() => scroll(Math.max(0, start - 8))}
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <button
-              className="round"
-              disabled={start === max}
-              aria-label="向后浏览角色"
-              onClick={() => scroll(Math.min(max, start + 8))}
-            >
-              <ArrowRight size={18} />
-            </button>
-          </div>
-        )}
-        <div className="thumbs">
-          {all.slice(start, start + 9).map((x) => (
-            <Thumbnail key={x.id} who={x} />
-          ))}
-        </div>
-      </section>
+      {children?.(show)}{" "}
       {panel && (
         <Modal title={panel} close={() => set("")} wide={panel !== "我的空间"}>
           {panel === "产品优化记录" ? (
             <div className="updates">
-              <small>2026.12.14　 ·　桌面版 v0.1.3</small>
-              <h3>角色登场与灵感融合</h3>
+              <small>2026.12.16　 ·　桌面预览</small>
+              <h3>全身旋转展示与角色档案</h3>
               <p>
                 <b>把片段写进角色经历</b>
                 　双击画布添加便签，也可以拖入或粘贴图片。点击「融合至设定」查看预览，勾选要写入的内容。
               </p>
               <p>
-                <b>从卡片走进场景</b>
-                　悬停缩略卡查看称号，点击主卡观看登场。按 Esc
-                可跳过。立绘下方可以重播动作、切换原画，也可以点胶片图标分别添加出场和待机视频。
+                <b>从旋转台进入档案</b>
+                　左右拖动底座，或点选右侧角度。点击人物进入档案，切换定格动作与静态原画，底栏可以换装。
               </p>
               <p>
                 <b>五位角色，二十张设定图</b>
@@ -350,7 +119,7 @@ export function Home() {
               </p>
               <p>
                 <b>更快找到角色</b>
-                　主卡平滑切换，头像保持原位。还没上传封面的角色，也有自己的星图。
+                　底栏点击头像切换角色，再点一次进入档案。还没上传封面的角色，也有自己的星图。
               </p>
               <p>
                 <b>看清每一套造型</b>
@@ -401,8 +170,10 @@ export function Home() {
                       e.key === "Enter" &&
                       !e.nativeEvent.isComposing &&
                       list.length
-                    )
+                    ) {
+                      set("");
                       choose(list[0], { enter: true });
+                    }
                   }}
                 />
                 <button
@@ -416,7 +187,13 @@ export function Home() {
               </div>
               <div className="results">
                 {list.map((x) => (
-                  <button key={x.id} onClick={() => choose(x, { enter: true })}>
+                  <button
+                    key={x.id}
+                    onClick={() => {
+                      set("");
+                      choose(x, { enter: true });
+                    }}
+                  >
                     <Avatar who={x} />
                     <span>
                       {profile(x).name}
@@ -430,6 +207,62 @@ export function Home() {
           )}
         </Modal>
       )}
+    </>
+  );
+}
+export function Home() {
+  const { c, all, look } = useApp();
+  const i = all.indexOf(c),
+    max = Math.max(0, all.length - 9);
+  const [start, scroll] = useState(() => Math.min(max, Math.max(0, i - 4)));
+  React.useLayoutEffect(() => {
+    scroll((s) => (i < s ? i : i >= s + 9 ? i - 8 : s));
+  }, [i]);
+  return (
+    <main className="showroom">
+      <Scene kind="harbor" />
+      <Moonlight />
+      <TurnStage key={c.id + look.image?.slice(-32)} />
+      <Navigation>
+        {(show) => (
+          <section className="collectionBar">
+            <div className="line">
+              <h3>
+                我的角色 <small>{all.length}</small>
+              </h3>
+              <button onClick={() => show("全部角色")}>
+                <Grid2X2 size={16} />
+                查看全部
+              </button>
+            </div>
+            {max > 0 && (
+              <div className="railNav">
+                <button
+                  className="round"
+                  disabled={!start}
+                  aria-label="向前浏览角色"
+                  onClick={() => scroll(Math.max(0, start - 8))}
+                >
+                  <ArrowLeft size={18} />
+                </button>
+                <button
+                  className="round"
+                  disabled={start === max}
+                  aria-label="向后浏览角色"
+                  onClick={() => scroll(Math.min(max, start + 8))}
+                >
+                  <ArrowRight size={18} />
+                </button>
+              </div>
+            )}
+            <div className="thumbs">
+              {all.slice(start, start + 9).map((x) => (
+                <Thumbnail key={x.id} who={x} />
+              ))}
+            </div>
+          </section>
+        )}
+      </Navigation>
     </main>
   );
 }
@@ -682,8 +515,7 @@ function LookForm({ close }) {
   );
 }
 export function Detail() {
-  const { c, d, era, look, open, friends, choose, cycle, arg, entry, finish } =
-      useApp(),
+  const { c, d, era, look, open, choose, cycle, arg } = useApp(),
     [add, setAdd] = useState(false),
     [picker, pick] = useState(false);
   const archiveField = arg?.startsWith("read-") ? arg.slice(5) : "";
@@ -703,200 +535,135 @@ export function Detail() {
     field === archiveField &&
     d[field].startsWith(previous) &&
     d[field].length > previous.length;
-  const multi = c.looks.length > 1;
-  const persona = d.personality.split(/[，。\n、,]/).filter(Boolean),
-    looks =
-      d.appearance === profileLuna
-        ? ["银色长发", "浅紫瞳", "月纹深蓝斗篷"]
-        : d.appearance.split(/[，。\n、,]/).filter(Boolean);
-  const group =
-    friends.length > 3
-      ? [c, ...friends.filter((v) => v !== c)].slice(0, 3)
-      : friends;
+
+  const slots = wardrobe(c),
+    active = slots.indexOf(era.look);
+  const start = Math.max(0, Math.min(active - 1, slots.length - 3));
+  const persona = d.personality.split(/[，。\n、,]/).filter(Boolean);
+  const display =
+    d.appearance === profileLuna
+      ? skinFor(look)?.description || d.appearance
+      : d.appearance;
   const edit = (k) => open("edit", k);
   return (
-    <main className={"detailView" + (entry ? " revealing" : "")}>
-      <div className="stage" inert={!!entry}>
-        <Scene kind="scenery" />
-        <div className="veil" />
-        <img className="orbit" src={svg.orbit} alt="" />
-        <img className="orbit inner" src={svg.orbit2} alt="" />
-        {[
-          [55, 173],
-          [97, 134],
-          [529, 112],
-          [585, 170],
-          [634, 246],
-        ].map(([left, top], i) => (
-          <span
-            key={i}
-            className="spark"
-            style={{ left, top, fontSize: [18, 12, 13, 11, 27][i] }}
-          >
-            ✦
-          </span>
-        ))}
-        <img className="shade" src={svg.shade} alt="" />
-        <PortraitStage entering={!!entry}>
+    <main className="showroom" key={c.id}>
+      <Scene kind="harbor" />
+      <Moonlight />
+      <Plinth />
+      <Navigation />
+      <div className="living">
+        <PortraitStage entering={false}>
           <Character />
         </PortraitStage>
-        <button className="round return" onClick={() => open("home")}>
-          <ArrowLeft size={18} />
-          我的角色
-        </button>
-        <div className="costume">
-          {multi && (
-            <button
-              className="round"
-              aria-label="上一套"
-              onClick={() => cycle(-1)}
-            >
-              <ArrowLeft size={18} />
-            </button>
-          )}
-          {multi ? (
-            <button onClick={() => pick(true)} title="查看全部形象">
-              {look.title}{" "}
-              <small>
-                {era.look + 1} / {c.looks.length}
-              </small>
-            </button>
-          ) : (
-            look.image && <span>{look.title}</span>
-          )}
-          {multi && (
-            <button
-              className="round"
-              aria-label="下一套"
-              onClick={() => cycle(1)}
-            >
-              <ArrowRight size={18} />
-            </button>
-          )}
-          <button
-            className={multi ? "round addLook" : "btn firstLook"}
-            onClick={() => setAdd(true)}
-            aria-label="添加立绘"
-          >
-            <Plus size={16} />
-            {!multi && (look.image ? "添加立绘" : "添加第一张立绘")}
-          </button>
-        </div>
       </div>
-      <section className="bento" inert={!!entry}>
-        <div className="line peers">
-          <button onClick={() => open("world")}>
+      <section className="profileSide" aria-label="角色档案">
+        <div className="line">
+          <button className="worldLink" onClick={() => open("world")}>
             <Folder size={18} />
-            {d.world}
+            <span>{d.world || "未设置世界观"}</span>
           </button>
-          <div>
-            {group.map((r) => (
-              <button
-                key={r.id}
-                aria-label={profile(r).name}
-                onClick={() =>
-                  r !== c ? choose(r, { enter: true }) : open("world")
-                }
-              >
-                {c === r && <img src={svg.ring} className="ring" alt="" />}
-                <Avatar who={r} />
-              </button>
-            ))}
-          </div>
+          <button className="eraPicker" onClick={() => open("eras")}>
+            <img src={svg.active} alt="" />
+            <span>{era.label}</span>
+            <ChevronDown size={16} />
+          </button>
         </div>
-        <div
-          className={
-            "line title" +
-            (d.name.length > 10 || d.role.length > 12 ? " stacked" : "")
-          }
-        >
+        <div className="profileName">
           <h1
             title={d.name}
             style={{
-              fontSize: d.name.length > 11 ? 34 : d.name.length > 6 ? 49 : 70,
+              fontSize: d.name.length > 9 ? 36 : d.name.length > 5 ? 50 : 86,
             }}
           >
             {d.name}
           </h1>
           {d.role && <span title={d.role}>✦ {d.role}</span>}
-          <button onClick={() => open("eras")}>
-            <img src={svg.active} alt="" />
-            {era.label}
-            <ChevronDown size={16} />
-          </button>
         </div>
-        <div className="magicRow">
-          <Magic />
-          <Magic ideas />
-        </div>
-        <div className="traits">
-          <button className="age" onClick={() => edit("age")}>
-            <small>年龄</small>
-            <div>
-              <b style={{ fontSize: d.age.length > 3 ? 28 : 54 }}>
-                {d.age || "—"}
-              </b>{" "}
-              岁
-            </div>
-          </button>
+        <div className="profileGlass">
+          <h3>
+            基础设定
+            <i />
+          </h3>
+          <div className="vitals">
+            <button onClick={() => edit("age")}>
+              <small>年龄</small>
+              <span>
+                <b style={{ fontSize: d.age.length > 3 ? 20 : 36 }}>
+                  {d.age || "—"}
+                </b>{" "}
+                岁
+              </span>
+            </button>
+            <button
+              onClick={() =>
+                d.personality ? read("personality") : edit("personality")
+              }
+            >
+              <small>性格</small>
+              <span>
+                <b>{persona[0] || "待填写"}</b>
+                {persona.slice(1).join("，")}
+              </span>
+            </button>
+          </div>
           <button
-            className="personality"
-            onClick={() =>
-              d.personality ? read("personality") : edit("personality")
-            }
-          >
-            <small>性格</small>
-            {persona[0]?.length > 7 ? (
-              <span className="traitSummary">{d.personality}</span>
-            ) : (
-              <>
-                <strong>{persona[0] || "待填写"}</strong>
-                <span>{persona.slice(1).join("，")}</span>
-              </>
-            )}
-          </button>
-          <button
-            className="appearance"
+            className="profileField"
             onClick={() =>
               d.appearance ? read("appearance") : edit("appearance")
             }
           >
-            <Art src={c.id === "luna" ? art.eye : c.cover} tile={c.tile} />
             <small>外貌</small>
-            {(looks.length ? looks : ["待填写"]).slice(0, 3).map((v, i) => (
-              <span key={i}>{v}</span>
-            ))}
+            <span>{display || "待填写"}</span>
           </button>
           <button
-            className="story"
+            className="profileField biography"
             onClick={() => (d.story ? read("story") : edit("story"))}
           >
-            <div className="storyCover" />
-            <h3>角色经历 {d.story && <small>阅读全文 ↗</small>}</h3>
-            <p>{d.story || "记录角色的第一段经历…"}</p>
+            <h3>角色经历</h3>
+            <span>{d.story || "记录角色的第一段经历…"}</span>
           </button>
         </div>
-        <div className="pictures">
+      </section>
+      <section className="resources" aria-label="角色素材与操作">
+        <div className="materialGlass">
           <button className="line" onClick={() => open("gallery")}>
             <h3>
-              角色设定图 <small>{String(c.pics.length).padStart(2, "0")}</small>
+              图片素材 <small>{String(c.pics.length).padStart(2, "0")}</small>
             </h3>
             <span>
               查看全部 <ChevronRight size={16} />
             </span>
           </button>
-          <div>
+          <div className="materialGrid">
             {c.pics.slice(0, 4).map((p, i) => (
-              <button key={p.id} onClick={() => open("view", String(i))}>
-                <Art src={p.src} alt={p.tag} className={"pic" + i} />
+              <button
+                key={p.id}
+                onClick={() => open("view", String(i))}
+                title={p.title}
+              >
+                <Art src={p.src} alt={p.tag} />
+                <span>
+                  {{
+                    立绘: "角色立绘",
+                    服装: "服装细节",
+                    表情: "神情特写",
+                    侧颜: p.src === art.side ? "兜帽侧颜" : "侧颜",
+                  }[p.tag] ||
+                    p.tag ||
+                    p.title}
+                </span>
               </button>
             ))}
             {c.pics.length < 4 && (
-              <button className="uploadTile" onClick={() => open("gallery")}>
-                <ImagePlus />
+              <button aria-label="添加图片素材" onClick={() => open("gallery")}>
+                <ImagePlus /> 添加图片
               </button>
             )}
           </div>
+        </div>
+        <div className="powerButtons">
+          <Magic />
+          <Magic ideas />
         </div>
         <div className="actions">
           {[
@@ -916,7 +683,59 @@ export function Detail() {
           ))}
         </div>
       </section>
-      {entry && <Reveal entry={entry} finish={finish} />}
+      <section className="collectionBar looksBar" aria-label="皮肤切换">
+        <button title="查看全部形象" onClick={() => pick(true)}>
+          角色皮肤 <small>{String(slots.length).padStart(2, "0")}</small>
+          <ChevronDown size={15} />
+        </button>
+        <div className="lookChoices">
+          {slots.slice(start, start + 3).map((i) => {
+            const l = stageLook(c.looks[i]);
+            return (
+              <button
+                key={i}
+                aria-pressed={i === era.look}
+                style={{ "--cloth": l.tone }}
+                onClick={() => choose(c, { outfit: i })}
+              >
+                <Art
+                  src={
+                    l.image === art.hood
+                      ? "/art/frames/luna/pose-1.webp"
+                      : l.image
+                  }
+                  alt=""
+                  className={l.fit === "full" ? "costumeThumb" : ""}
+                />
+                <span>{l.title}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="lookTools">
+          <button
+            onClick={() => setAdd(true)}
+            title="添加立绘"
+            aria-label="添加立绘"
+          >
+            <Plus size={16} />
+          </button>
+          {slots.length > 1 && (
+            <>
+              <button aria-label="上一套" onClick={() => cycle(-1)}>
+                <ArrowLeft size={18} />
+              </button>
+              <span>
+                {String(active + 1).padStart(2, "0")} /{" "}
+                {String(slots.length).padStart(2, "0")}
+              </span>
+              <button aria-label="下一套" onClick={() => cycle(1)}>
+                <ArrowRight size={18} />
+              </button>
+            </>
+          )}
+        </div>
+      </section>
       {field && (
         <Modal wide title={fields[field]} close={closeReader}>
           <div className="line">
@@ -948,6 +767,8 @@ export function Detail() {
                   {d[field].slice(previous.length)}
                 </mark>
               </>
+            ) : field === "appearance" ? (
+              display
             ) : (
               d[field]
             )}
