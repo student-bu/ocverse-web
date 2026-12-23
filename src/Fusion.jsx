@@ -1,3 +1,4 @@
+import { Review } from "./Review";
 import React, { useState, useRef, useLayoutEffect } from "react";
 import { Check, Sparkles, ArrowRight } from "lucide-react";
 import { Modal, go, useApp } from "./Common";
@@ -210,27 +211,30 @@ export function FusionShow({ area, items, scale, done, cancel }) {
 }
 
 export function FusionPreview({ items, cancel, complete }) {
-  const { all, c, toast } = useApp();
-  const [target, setTarget] = useState(c.id),
+  const { c, toast } = useApp();
+  const [review, inspect] = useState(false),
     [rows, set] = useState(items),
-    [busy, save] = useState(false),
-    [error, warn] = useState("");
+    [busy, save] = useState(false);
   const lock = useRef(false);
-  const person = all.find((a) => a.id === target),
+  const choices = useRef({});
+  const person = c,
     data = profile(person);
   const chosen = kept(rows),
     affected = [
       ...new Set(chosen.filter((i) => i.text.trim()).map((i) => topics[i.tag])),
     ];
+
   const images = chosen.filter((i) => i.src);
   function change(id, patch) {
     set((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch } : n)));
   }
-  async function confirm() {
+  async function confirm(grant, result, decisions) {
     if (lock.current || !chosen.length) return;
     lock.current = true;
     save(true);
-    if (await complete(fuseInto(person, chosen), chosen)) {
+    if (
+      await complete(fuseInto(person, chosen, grant, result, decisions), chosen)
+    ) {
       toast("已写入 " + data.name + " · " + period(person).label, () =>
         affected.length
           ? go("detail", person.id, "read-" + affected[0])
@@ -239,9 +243,25 @@ export function FusionPreview({ items, cancel, complete }) {
     } else {
       lock.current = false;
       save(false);
-      warn("写入失败，画布已保留。请检查本机空间后重试。");
+      return false;
     }
   }
+  if (review)
+    return (
+      <Review
+        cache={choices}
+        c={person}
+        data={profile(fuseInto(person, chosen))}
+        origin={"灵感融合 · " + chosen.length + " 条素材"}
+        close={() => inspect(false)}
+        done={confirm}
+        extra={
+          images.length ? (
+            <small>同时关联 {images.length} 张设定图</small>
+          ) : null
+        }
+      />
+    );
   return (
     <Modal
       wide
@@ -252,21 +272,9 @@ export function FusionPreview({ items, cancel, complete }) {
     >
       <div className="diffBody">
         <div className="line">
-          <label>
-            写入角色　
-            <select
-              aria-label="写入角色"
-              value={target}
-              disabled={busy}
-              onChange={(e) => setTarget(e.target.value)}
-            >
-              {all.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {profile(p).name} · {period(p).label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <strong>
+            写入 {data.name} · {period(c).label}
+          </strong>
           <small>
             已选 {chosen.length} / {rows.length}
           </small>
@@ -304,6 +312,13 @@ export function FusionPreview({ items, cancel, complete }) {
                       ? " · 关联已有图"
                       : " ＋ 设定图")}
                 </div>
+                <details>
+                  <summary>来源 · {r.title || "画布便签"}</summary>
+                  <p>
+                    {c.ideas.find((a) => a.id === r.source)?.content ||
+                      items[i].text}
+                  </p>
+                </details>
                 <textarea
                   value={r.text}
                   disabled={busy}
@@ -334,19 +349,21 @@ export function FusionPreview({ items, cancel, complete }) {
               ))}
             </div>
           )}
-          {error && <span role="alert">{error}</span>}
+          <small>
+            保留原素材。下一步核对冲突、预览完整改动，再决定是否让角色知情。
+          </small>
         </div>
         <footer className="line">
           <button className="btn" disabled={busy} onClick={cancel}>
-            退回画布继续编辑
+            取消，返回编辑
           </button>
           <button
             className="btn primary"
             disabled={busy || !chosen.length}
-            onClick={confirm}
+            onClick={() => inspect(true)}
           >
             <Check size={16} />
-            确认融合并写入设定
+            核对设定改动
           </button>
         </footer>
       </div>

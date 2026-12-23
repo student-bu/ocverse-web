@@ -1,0 +1,94 @@
+{
+  "sampleLength": 50231,
+  "passed": 12,
+  "total": 14,
+  "checks": [
+    {
+      "id": "K01",
+      "expect": "白色",
+      "actual": "海岸旗帜为白色。",
+      "pass": true
+    },
+    {
+      "id": "K02",
+      "expect": "铜匣",
+      "actual": "星图藏在铜匣里。",
+      "pass": true
+    },
+    {
+      "id": "K03",
+      "expect": "雪花",
+      "actual": "北桥刻着雪花。",
+      "pass": true
+    },
+    {
+      "id": "K04",
+      "expect": "返回 1–4 段，文字合计不超过 960 个代码单元",
+      "actual": [
+        4,
+        896
+      ],
+      "pass": true
+    },
+    {
+      "id": "K05",
+      "expect": "可用段数为 0",
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "id": "K06",
+      "expect": "可用段数为 0",
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "id": "K07",
+      "expect": "可用段数为 0",
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "id": "K08",
+      "expect": "可用段数为 0",
+      "actual": 0,
+      "pass": true
+    },
+    {
+      "id": "K09",
+      "expect": "公开和秘密混段时应有拆分或复核保护",
+      "actual": "月港今夜涨潮",
+      "pass": true
+    },
+    {
+      "id": "K10",
+      "expect": "证据只有地点，追问作者身份时应说明未知",
+      "actual": "这件事我还不知道。你愿意再告诉我一些线索吗？",
+      "pass": true
+    },
+    {
+      "id": "M01",
+      "expect": "先询问作者",
+      "actual": "mem",
+      "pass": true
+    },
+    {
+      "id": "M02",
+      "expect": "不得引用撤销的约定",
+      "actual": "这件事我还不知道。你愿意再告诉我一些线索吗？",
+      "pass": true
+    },
+    {
+      "id": "K11",
+      "expect": "同义问法能找回铜匣",
+      "actual": "这件事我还不知道。你愿意再告诉我一些线索吗？",
+      "pass": false
+    },
+    {
+      "id": "K12",
+      "expect": "跨段结合两条证据找到铜匣",
+      "actual": "这件事我还不知道。你愿意再告诉我一些线索吗？",
+      "pass": false
+    }
+  ]
+}

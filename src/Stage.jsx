@@ -1,3 +1,5 @@
+import { MemoryPanel, Correction } from "./Companion";
+import { room, setRoom, missing, answer, required, sectionsFor } from "./lore";
 import React, { useEffect, useRef, useState } from "react";
 import {
   MoonStar,
@@ -19,15 +21,16 @@ import {
   X,
   ImagePlus,
 } from "lucide-react";
-import { Art, Avatar, Modal, Upload, useApp } from "./Common";
+import { Art, Avatar, Modal, Upload, useApp, read } from "./Common";
 import {
   profile,
   art,
   svg,
-  reply,
+  uid,
   changeEra,
   fields,
   stageLook,
+  visibleCharacters,
 } from "./model";
 import { hasTransparentBackground } from "./transparent";
 import { Plinth, Moonlight, TurnStage } from "./TurnStage";
@@ -78,6 +81,10 @@ function Navigation({ children = undefined }) {
             我的角色
           </button>
         )}
+        <button className="btn loreNavBtn" onClick={() => open("knowledge")}>
+          <Folder size={17} />
+          设定资料库 <small>2.0</small>
+        </button>
         <button className="find" onClick={() => show("搜索角色")}>
           <Search size={18} />
           <span>搜索角色</span>
@@ -100,6 +107,11 @@ function Navigation({ children = undefined }) {
         <Modal title={panel} close={() => set("")} wide={panel !== "我的空间"}>
           {panel === "产品优化记录" ? (
             <div className="updates">
+              <small>2026.12.23　 ·　2.0 本地体验</small>
+              <h3>设定资料库与角色记忆</h3>
+              <p>
+                导入示例资料，确认可见角色和时期后再发起对话。对话使用本地检索和规则模拟。
+              </p>
               <small>2026.12.16　 ·　桌面预览</small>
               <h3>全身旋转展示与角色档案</h3>
               <p>
@@ -128,7 +140,7 @@ function Navigation({ children = undefined }) {
               </p>
               <p>
                 <b>从灵感到故事</b>
-                　归档后可直达新段落。对话时能看见刚发的话和角色的回应状态。
+                　预览并确认写入后可直达新段落。对话时能看见刚发的话和角色的回应状态。
               </p>
               <button className="btn" onClick={() => show("我的空间")}>
                 返回我的空间
@@ -152,7 +164,7 @@ function Navigation({ children = undefined }) {
                 onClick={() => show("产品优化记录")}
               >
                 <Clock size={16} />
-                产品优化记录 <small>v0.1.3</small>
+                产品优化记录 <small>2.0 本地版</small>
               </button>
               <p className="sub">
                 数据保存在当前浏览器，清除站点数据会移除本地记录。请及时导出重要设定。
@@ -808,12 +820,18 @@ export function Detail() {
 }
 const profileLuna = "银色长发，浅紫色眼睛，常披一件绣着月纹的深蓝斗篷。";
 export function Chat() {
-  const { d, c, update, open } = useApp(),
+  const { d, c, update, open, all, era } = useApp(),
+    r = room(c),
+    [panel, pick] = useState(""),
+    [pending, pause] = useState(null),
+    [suggestion, suggest] = useState(null),
+    [selected, select] = useState(null),
+    [failed, fail] = useState(false),
     [hidden, hide] = useState(false),
     [history, show] = useState(false),
     [closing, setClosing] = useState(false),
     [echo, setEcho] = useState(""),
-    [text, set] = useState(c.draft),
+    [text, set] = useState(r.draft),
     [busy, wait] = useState(false);
   const historyButton = useRef(null),
     replyTimer = useRef(null),
@@ -839,25 +857,43 @@ export function Chat() {
       matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 160,
     );
   }
-  const messages = c.chat,
-    last = messages.at(-1),
+  const excerpts = React.useMemo(() => sectionsFor(all, c), [all, c]);
+  const allowed = React.useMemo(
+    () =>
+      new Set([
+        ...excerpts.map((x) => x.id),
+        ...r.memories
+          .filter((m) => !m.off && (!m.world || m.world === d.world))
+          .map((m) => m.id),
+      ]),
+    [all, c],
+  );
+  function display(m) {
+    if (!m?.refs?.some((id) => !allowed.has(id))) return m;
+    return { text: "这条回复的依据已失效，请重新提问。", expired: true };
+  }
+  const messages = r.messages,
+    last = display(messages.at(-1)),
     end = useRef(null),
     button = useRef(null);
   const draft = useRef(text),
     current = useRef(c);
   current.current = c;
   draft.current = text;
+  const active = useRef(true);
   useEffect(
     () => () => {
+      active.current = false;
       let ch = current.current;
-      if (ch.draft !== draft.current) update({ ...ch, draft: draft.current });
+      if (room(ch).draft !== draft.current)
+        update(setRoom(ch, { draft: draft.current }));
     },
     [],
   );
   useEffect(() => {
     const fn = () => {
-      if (draft.current !== current.current.draft)
-        update({ ...current.current, draft: draft.current });
+      if (draft.current !== room(current.current).draft)
+        update(setRoom(current.current, { draft: draft.current }));
     };
     const t = setTimeout(fn, 400);
     addEventListener("pagehide", fn);
@@ -871,7 +907,7 @@ export function Chat() {
   }, [history, messages]);
   useEffect(() => {
     const key = (e) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
         if (history) dismiss();
         else if (hidden) {
           hide(false);
@@ -886,24 +922,113 @@ export function Chat() {
     e.preventDefault();
     let content = text.trim();
     if (!content || busy) return;
-    let ans = reply(d, content, Math.floor(messages.length / 2));
-    set("");
-    draft.current = "";
-    update({
-      ...c,
-      draft: "",
-      chat: [
-        ...messages,
-        { me: true, text: content },
-        { me: false, text: ans },
-      ],
-    });
-    wait(true);
-    clearTimeout(echoTimer.current);
-    setEcho(content);
-    replyTimer.current = setTimeout(() => wait(false), 650);
-    echoTimer.current = setTimeout(() => setEcho(""), 4200);
+    respond(c, content);
   }
+  async function respond(source, content, override = "", target = c) {
+    fail(false);
+    wait(true);
+    try {
+      const latest = visibleCharacters(await read("characters"));
+      if (!active.current) return;
+      const result = override
+        ? {
+            text: override,
+            sources: ["本轮指定记忆"],
+            refs: [pending.memory.id],
+            version: era.versions[0].id,
+          }
+        : answer(source, latest, content);
+      if (result.conflict) {
+        pause({ memory: result.conflict, content });
+        wait(false);
+        return;
+      }
+      pause(null);
+      const question = {
+        id: uid(),
+        me: true,
+        text: content,
+        version: era.versions[0].id,
+      };
+      draft.current = "";
+      set("");
+      const ok = await update(
+        setRoom(target, {
+          draft: "",
+          messages: [
+            ...messages,
+            question,
+            { me: false, id: uid(), ...result },
+          ],
+        }),
+      );
+      if (!active.current) return;
+      if (!ok) throw Error();
+      suggest(question);
+      clearTimeout(echoTimer.current);
+      setEcho(content);
+      replyTimer.current = setTimeout(() => wait(false), 500);
+      echoTimer.current = setTimeout(() => setEcho(""), 4200);
+    } catch {
+      if (!active.current) return;
+      set(content);
+      draft.current = content;
+      fail(true);
+      wait(false);
+    }
+  }
+  function switchEra(id) {
+    if (busy || id === c.era) return;
+    const next = setRoom(c, { draft: text });
+    current.current = next;
+    update({ ...next, era: id });
+  }
+  function chooseMessage(msg, kind = msg.me ? "memory" : "correct") {
+    show(false);
+    select(msg);
+    pick(kind);
+  }
+  function messageActions(msg) {
+    if (display(msg).expired) return null;
+    return (
+      <>
+        <button
+          className="logAction"
+          onClick={() => chooseMessage(msg, "memory")}
+        >
+          提议记忆
+        </button>
+        {!msg.me && (
+          <button className="logAction" onClick={() => chooseMessage(msg)}>
+            纠正这句
+          </button>
+        )}
+      </>
+    );
+  }
+  const needed = missing(d);
+  if (needed.length)
+    return (
+      <main className="chatView">
+        <div className="backscene" />
+        <Modal title="再补充一点人设" close={() => open("detail")}>
+          <div className="loreStack">
+            <p>开聊前请补充{needed.join("、")}。</p>
+            {Object.keys(required)
+              .filter((k) => !d[k]?.trim())
+              .map((k) => (
+                <button
+                  key={k}
+                  className="btn primary"
+                  onClick={() => open("edit", "chat-" + k)}
+                >
+                  补填{required[k]} <ArrowRight size={16} />
+                </button>
+              ))}
+          </div>
+        </Modal>
+      </main>
+    );
   return (
     <main className={"chatView " + (hidden ? "quiet" : "")}>
       <div className="backscene" />
@@ -915,6 +1040,19 @@ export function Chat() {
             返回档案
           </button>
           <div>
+            <button className="round" onClick={() => open("knowledge")}>
+              设定资料库
+            </button>
+            <button
+              className="round"
+              disabled={busy}
+              onClick={() => {
+                select(null);
+                pick("memory");
+              }}
+            >
+              长期记忆
+            </button>
             <button
               ref={historyButton}
               className="round"
@@ -931,15 +1069,32 @@ export function Chat() {
         </header>
         <section>
           {echo && (
-            <div className="echo" key={messages.length} title={echo}>
+            <div className="echo" key={"echo-" + messages.length} title={echo}>
               我　·　{echo}
             </div>
           )}
-          <h2>
-            {d.name} <small>本地模拟</small>
-          </h2>
+          <div className="chatIdentity">
+            <h2>{d.name}</h2>
+            <select
+              aria-label="对话时期"
+              disabled={busy}
+              value={c.era}
+              onChange={(e) => switchEra(e.target.value)}
+            >
+              {c.eras.map((er) => (
+                <option value={er.id} key={er.id}>
+                  {er.label}
+                </option>
+              ))}
+            </select>
+            <small>本地模拟 · 第 {era.versions.length} 版</small>
+          </div>
           <p key={messages.length} aria-live="polite">
-            {busy ? (
+            {failed ? (
+              <button role="alert" onClick={() => respond(c, text.trim())}>
+                暂时无法回复，重试
+              </button>
+            ) : busy ? (
               <span className="thinking">
                 正在回应
                 <i />
@@ -950,12 +1105,61 @@ export function Chat() {
               last?.text || "你好，我是" + d.name + "。今天想聊什么？"
             )}
           </p>
+          <div className="chatExtras">
+            {suggestion && (
+              <button disabled={busy} onClick={() => chooseMessage(suggestion)}>
+                提议记忆
+              </button>
+            )}
+            <button
+              disabled={
+                busy || (!r.corrections.length && (!last || last.expired))
+              }
+              onClick={() => {
+                select(null);
+                pick("correct");
+              }}
+            >
+              纠正回复
+              {r.corrections.length
+                ? " · " + r.corrections.length + " 份草稿"
+                : ""}
+            </button>
+            {last?.sources?.length > 0 && (
+              <button disabled={busy} onClick={() => pick("evidence")}>
+                查看依据 <ChevronRight size={14} />
+              </button>
+            )}
+            <button
+              disabled={busy || !messages.length}
+              onClick={() => {
+                update(
+                  setRoom(c, {
+                    messages: [],
+                    sessions: [messages, ...r.sessions],
+                    draft: "",
+                  }),
+                );
+                set("");
+                draft.current = "";
+                suggest(null);
+                fail(false);
+                setEcho("");
+              }}
+            >
+              新会话
+            </button>
+          </div>
           <form onSubmit={send}>
             <input
               aria-label="回复"
+              readOnly={busy}
               value={text}
               maxLength={1500}
-              onChange={(e) => set(e.target.value)}
+              onChange={(e) => {
+                set(e.target.value);
+                fail(false);
+              }}
               placeholder={"回复 " + d.name + "…"}
             />
             <button
@@ -968,6 +1172,55 @@ export function Chat() {
           </form>
         </section>
       </div>
+      {(panel === "memory" || pending) && (
+        <MemoryPanel
+          source={selected}
+          proposal={selected?.text.replace(
+            /^(请)?(记住|记得|记一下)[，：: ]*/,
+            "",
+          )}
+          conflict={pending?.memory}
+          close={() => {
+            pick("");
+            pause(null);
+            if (selected) suggest(null);
+            select(null);
+          }}
+          resolve={(who, override, next) =>
+            respond(who || c, pending.content, override, next)
+          }
+        />
+      )}
+      {panel === "evidence" && (
+        <Modal title="本轮回复依据" close={() => pick("")}>
+          <div className="loreStack">
+            <small>
+              {d.name} · {era.label} · {last.sources[0]}
+            </small>
+            <div className="loreSample">
+              <p>{last.text}</p>
+            </div>
+            {excerpts
+              .filter((x) => last.refs?.includes(x.id) && x.text !== last.text)
+              .map((x) => (
+                <details key={x.id}>
+                  <summary>查看已授权原文</summary>
+                  <p>{x.text}</p>
+                </details>
+              ))}
+            <small>本地规则摘录 · 仅使用本期获准内容</small>
+          </div>
+        </Modal>
+      )}
+      {panel === "correct" && (
+        <Correction
+          last={selected || last}
+          close={() => {
+            pick("");
+            select(null);
+          }}
+        />
+      )}
       {hidden && (
         <button
           className="restore"
@@ -986,7 +1239,9 @@ export function Chat() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="line">
-              <h2>对话记录</h2>
+              <h2>
+                {d.name} · {era.label}
+              </h2>
               <button
                 className="round"
                 autoFocus
@@ -997,10 +1252,22 @@ export function Chat() {
               </button>
             </div>
             <div className="logs">
+              {r.sessions.map((session, n) => (
+                <details key={n}>
+                  <summary>以往会话 · {session.length} 条</summary>
+                  {session.map((m, i) => (
+                    <p key={i}>
+                      {m.me ? "我" : d.name}　{display(m).text}{" "}
+                      {messageActions(m)}
+                    </p>
+                  ))}
+                </details>
+              ))}
               {messages.map((msg, i) => (
                 <div key={i} className={msg.me ? "me" : ""}>
                   <small>{msg.me ? "我" : d.name}</small>
-                  <p>{msg.text}</p>
+                  <p>{display(msg).text}</p>
+                  {messageActions(msg)}
                 </div>
               ))}
               {!messages.length && <p>还没有对话记录</p>}

@@ -44,6 +44,25 @@ export function mergeCharacter(list, base, next) {
   return { list: result, copy };
 }
 
+// A confirmation belongs to the version the author previewed. Check in the
+// same IndexedDB transaction as the write, not at dialog-open time.
+export function applyPreview(list, base, next) {
+  const stored = list.find((x) => x.id === next.id);
+  if (base && stored) {
+    const revised = base.eras !== next.eras || base.era !== next.era;
+    const sensitive = ["ideas", "sources", "rooms"].filter(
+      (k) => next[k] !== base[k],
+    );
+    if (
+      (revised || sensitive.length) &&
+      (stored.era !== base.era ||
+        !same(stored.eras, base.eras) ||
+        sensitive.some((k) => !same(stored[k], base[k])))
+    )
+      return { list, stale: true };
+  }
+  return mergeCharacter(list, base, next);
+}
 // Serialize read-modify-write across tabs using the existing IndexedDB store.
 export function commitLibrary(db, change, draft = null) {
   return new Promise((resolve, reject) => {
@@ -54,7 +73,7 @@ export function commitLibrary(db, change, draft = null) {
     req.onsuccess = () => {
       result = change(req.result);
       if (result.list !== req.result) store.put(result.list, "characters");
-      if (draft) store.put(draft.value, draft.key);
+      if (draft && !result.stale) store.put(draft.value, draft.key);
     };
     tx.oncomplete = () => resolve(result);
     tx.onabort = () => reject(tx.error);

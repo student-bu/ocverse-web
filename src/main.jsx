@@ -1,3 +1,4 @@
+import { Knowledge } from "./Knowledge";
 import React, { useEffect, useState, useRef } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -21,7 +22,7 @@ import {
   withSampleArt,
 } from "./model";
 import { context, dbRequest as request, go, Modal } from "./Common";
-import { commitLibrary, mergeCharacter, same } from "./library";
+import { commitLibrary, applyPreview, same } from "./library";
 import { Home, Detail, Chat } from "./Stage";
 import {
   Editor,
@@ -47,7 +48,9 @@ import "./reveal.css";
 
 import { IdeaBoard } from "./IdeaBoard";
 import "./board.css";
+import "./demo.css";
 const screens = {
+  knowledge: Knowledge,
   home: Home,
   detail: Detail,
   chat: Chat,
@@ -117,9 +120,17 @@ function App({ initial }) {
     try {
       const result = await commitLibrary(
         request.result,
-        (stored) => mergeCharacter(stored || [], base, next),
+        (stored) => applyPreview(stored || [], base, next),
         draft,
       );
+      if (result.stale) {
+        if (ticket === pending.current) {
+          dbState.current = list;
+          setLibrary(list);
+        }
+        toast("另一窗口已更新资料，请刷新后再核对。");
+        return false;
+      }
       if (ticket === pending.current) {
         const sorted = result.list.map((x) => {
           const local = updated.find((y) => y.id === x.id);
@@ -313,7 +324,11 @@ function App({ initial }) {
               (page === "home" || page === "detail" || page === "view"
                 ? ""
                 : (id || "") +
-                  (page === "idea" || page === "edit" ? arg || "" : ""))
+                  (page === "chat"
+                    ? c.era
+                    : page === "idea" || page === "edit"
+                      ? arg || ""
+                      : ""))
             }
           />
         </div>

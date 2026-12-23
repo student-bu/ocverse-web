@@ -11,7 +11,7 @@ export function History() {
     cur = v === versions[0],
     changes = Object.keys(fields).filter((k) => v.data[k] !== d[k]);
   function restore() {
-    update(revision(c, v.data, "恢复 · " + v.title));
+    update(revision(c, v.data, "恢复 · " + v.title, v.known || {}));
     confirm(false);
     toast("已恢复，并新增一条历史记录");
   }

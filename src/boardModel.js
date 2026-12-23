@@ -28,8 +28,20 @@ export function kept(items) {
   return items.filter((n) => n.keep && (n.src || n.text.trim()));
 }
 // A single version for a batch. The canvas is independent of the character library.
-export function fuseInto(c, items) {
-  const chosen = kept(items);
+export function fuseInto(
+  c,
+  items,
+  grant = false,
+  reviewed = null,
+  decisions = {},
+) {
+  const chosen = kept(items).filter(
+    (n) =>
+      !c.ideas.some(
+        (i) =>
+          i.fusionId === n.id || (n.source && i.id === n.source && i.written),
+      ),
+  );
   if (!chosen.length) return c;
   const data = { ...profile(c) },
     pics = [...c.pics],
@@ -40,7 +52,7 @@ export function fuseInto(c, items) {
     if (content)
       data[field] = [data[field], content].filter(Boolean).join("\n");
     const title = n.title || n.text.trim().slice(0, 32) || n.tag + "参考图";
-    const original = c.ideas.find((i) => i.id === n.source && !i.archived);
+    const original = c.ideas.find((i) => i.id === n.source);
     const id = original?.id || uid();
     const image = n.src && pics.find((p) => p.src === n.src);
     const pictureId = n.src ? image?.id || uid() : undefined;
@@ -58,13 +70,35 @@ export function fuseInto(c, items) {
       cat: archiveName[field],
       topic: n.tag,
       title,
-      content: n.text.trim(),
+      content: original?.content ?? n.text.trim(),
       src: n.src,
       pictureId,
       archived: period(c).label,
+      written: true,
+      fusionId: n.id,
     });
   }
-  const result = revision(c, data, "融合 " + chosen.length + " 条灵感");
+  const known = { ...period(c).versions[0].known };
+  if (grant)
+    for (const entry of chosen) {
+      const key = topics[entry.tag];
+      known[key] = [known[key], addition(entry)].filter(Boolean).join("\n");
+    }
+  if (reviewed) {
+    for (const key of Object.keys(reviewed)) {
+      if (reviewed[key] === profile(c)[key]) {
+        known[key] = period(c).versions[0].known?.[key] ?? "";
+      } else if (grant) known[key] = reviewed[key];
+      else if (!reviewed[key]?.startsWith(profile(c)[key])) delete known[key];
+    }
+  }
+  const result = revision(
+    c,
+    reviewed || data,
+    "融合 " + chosen.length + " 条灵感",
+    known,
+    decisions,
+  );
   return {
     ...result,
     pics: pics.length === c.pics.length ? c.pics : pics,

@@ -1,0 +1,866 @@
+.loreNavBtn small {
+  font-size: 11px;
+  color: var(--accent);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+.loreWrap {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  padding-bottom: 70px;
+}
+.loreNav,
+.loreMain,
+.loreStack {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.loreNav {
+  padding: 18px;
+  gap: 5px;
+}
+.loreOwner {
+  padding: 13px 13px 20px;
+  background: linear-gradient(130deg, var(--faint), transparent);
+  border-radius: 17px;
+  margin-bottom: 10px;
+}
+.loreOwner h2 {
+  font:
+    42px "EB Garamond",
+    serif;
+  overflow-wrap: anywhere;
+}
+.loreOwner span,
+.loreLink,
+.loreNav .active,
+.loreTabs .active {
+  color: var(--accent);
+}
+.loreNav h4 {
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+  margin: 14px 0 4px;
+  padding: 16px 12px 6px;
+}
+.loreNav button,
+.loreTabs button {
+  justify-content: flex-start;
+  text-align: left;
+  padding: 12px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.loreNav button span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.loreNav button:hover,
+.loreNav .active,
+.loreTabs .active,
+.loreTabs button:hover {
+  background: var(--faint);
+}
+.loreMain {
+  padding: clamp(20px, 3vw, 40px);
+  overflow-wrap: anywhere;
+}
+.loreMain .line > button,
+.loreMain .line > small {
+  flex-shrink: 0;
+}
+.loreTabs,
+.loreButtons,
+.loreGrants {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.loreButtons {
+  justify-content: flex-end;
+}
+.loreTabs {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+.loreMain textarea {
+  width: 100%;
+  min-height: 120px;
+  line-height: 1.75;
+}
+.loreMain textarea.loreText {
+  min-height: 220px;
+}
+.loreMain select {
+  max-width: 100%;
+}
+.loreMain .line select {
+  max-width: 52%;
+}
+.loreGrants label {
+  flex: 1;
+  min-width: 130px;
+}
+.loreDrop {
+  border: 1px dashed #baa1fa88;
+  background: var(--faint);
+  padding: 22px;
+  flex-direction: column;
+  border-radius: 16px;
+}
+.loreSample {
+  border-radius: 16px;
+  padding: 16px;
+  background: #aaa2f211;
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.loreMain p,
+.loreStack p {
+  font-size: 15px;
+  white-space: pre-line;
+  line-height: 1.8;
+  margin: 5px 0;
+}
+.loreMain [role="alert"],
+.loreWarn {
+  color: #ffcf9f;
+}
+.loreStack textarea {
+  width: 100%;
+  min-height: 104px;
+}
+.loreStack .check {
+  color: var(--text);
+}
+.loreStack input[type="checkbox"] {
+  flex-shrink: 0;
+}
+.loreStack .line,
+.idea .line {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .loreWrap {
+    grid-template-columns: 1fr;
+  }
+  .loreNav {
+    max-height: 270px;
+    overflow: auto;
+  }
+  .loreMain .line {
+    flex-wrap: wrap;
+  }
+  .loreMain .line select {
+    max-width: 100%;
+  }
+  .loreMain .line > small {
+    flex-shrink: 1;
+  }
+  .loreOwner {
+    display: none;
+  }
+}
+.loreBefore {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.loreMain > .line > input.full {
+  flex: 1;
+  min-width: 140px;
+}
+.loreMain > .line > select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fieldGrid .voice {
+  grid-column: 1/-1;
+}
+.chatExtras {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0 18px;
+  font-size: 14px;
+  color: #e3dafa;
+  flex-wrap: wrap;
+}
+.chatExtras button {
+  background: #34334ead;
+  backdrop-filter: blur(15px);
+  padding: 7px 16px;
+  border: 1px solid #fcfbff42;
+  border-radius: 20px;
+}
+.chatExtras button:hover {
+  background: #574b7e;
+}
+.chatExtras button:last-child {
+  margin-left: auto;
+}
+.chatExtras span {
+  white-space: nowrap;
+  max-width: 32%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chatView .controls section p {
+  margin-bottom: 16px;
+}
+.loreStack .btn,
+.loreStack .round {
+  flex-shrink: 0;
+}
+.loreStack .line {
+  gap: 12px;
+}
+.loreStack .loreSample {
+  max-height: 40vh;
+  overflow: auto;
+}
+.loreMain textarea:focus,
+.loreStack textarea:focus {
+  border-color: var(--tone);
+}
+.idea p {
+  max-height: 160px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 820px) {
+  .chatView .controls header,
+  .chatView .controls header div {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chatView .controls header .round {
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+  .chatExtras {
+    gap: 5px;
+  }
+  .chatExtras button {
+    padding: 6px 10px;
+  }
+}
+
+/* The document editor and the read-only character projection share a viewport. */
+.knowledge .content {
+  width: min(91%, 1260px);
+}
+.knowledge .top {
+  padding-block: 24px 12px;
+}
+.knowledge .content > header {
+  margin-bottom: 22px;
+}
+.knowledge h1 {
+  font-size: 36px;
+}
+.knowledge .page:before {
+  background-image: linear-gradient(#10102196, #101021fa 84%), var(--scene);
+}
+.knowledge .loreWrap {
+  grid-template-columns: 232px minmax(0, 1fr);
+  gap: 20px;
+}
+.loreMain[hidden] {
+  display: none;
+}
+.loreNav {
+  padding: 14px;
+  max-height: 76vh;
+  overflow: auto;
+}
+.loreOwner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background:
+    linear-gradient(120deg, #201c3ed9, #2820488c),
+    center/cover var(--scene);
+  padding: 20px 12px;
+  margin: 0 0 12px;
+}
+.loreOwner .avatar {
+  width: 52px;
+  height: 52px;
+  flex: none;
+}
+.loreOwner h2 {
+  font-size: 34px;
+  line-height: 1.05;
+}
+.loreOwner small {
+  font-size: 12px;
+  color: #ddd6f5;
+}
+.loreNav > small {
+  padding: 8px 12px;
+}
+.loreMain {
+  padding: 28px 32px;
+  gap: 16px;
+}
+.loreMain h2 {
+  font-size: 23px;
+}
+.loreMain h3,
+.loreMain small:has(svg),
+.examples,
+.readProgress,
+.loreFilter,
+.factNav,
+.rangeModes,
+.previewSwitch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.loreMain h3 {
+  font-size: 17px;
+}
+.loreMain small {
+  line-height: 1.65;
+}
+.loreMain .line > small {
+  flex-shrink: 1;
+}
+.examples {
+  flex-wrap: wrap;
+  color: var(--accent);
+  font-size: 14px;
+  gap: 16px;
+}
+.examples button:first-child,
+.loreNav .active {
+  background: var(--faint);
+  box-shadow: inset 0 0 0 1px #d7beff20;
+}
+.examples button:first-child {
+  padding: 9px 14px;
+  border-radius: 12px;
+}
+.loreTabs {
+  padding: 0;
+  gap: 24px;
+  flex-wrap: nowrap;
+}
+.loreTabs button {
+  padding: 12px 5px;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: 15px;
+}
+.loreTabs .active {
+  border-color: var(--tone);
+  background: none;
+  color: var(--accent);
+}
+.importMeta,
+.scopeGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(200px, 1fr);
+  gap: 16px;
+}
+.importMeta label,
+.loreGrants label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  min-width: 0;
+}
+.importMeta :is(input, select),
+.loreMain select {
+  font-size: 15px;
+  color: var(--text);
+  width: 100%;
+  padding: 11px 12px;
+}
+.loreMain .line select {
+  width: auto;
+}
+.loreMain textarea.loreText {
+  min-height: clamp(150px, 24vh, 270px);
+  background: #111123a6;
+}
+.loreMain .loreText + .line {
+  margin-top: -8px;
+}
+.importFoot,
+.sourceHead {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.sourceHead {
+  border-top: none;
+  padding: 0 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.sourceHead details {
+  color: var(--accent);
+  font-size: 14px;
+  max-width: 100%;
+}
+.sourceHead details[open] {
+  width: 100%;
+}
+.sourceHead details p {
+  max-height: 22vh;
+  overflow: auto;
+  color: var(--muted);
+  white-space: pre-wrap;
+}
+.readProgress {
+  font-size: 14px;
+  color: var(--accent);
+  flex-wrap: wrap;
+}
+.readProgress progress {
+  accent-color: var(--tone);
+  width: 100px;
+}
+.readProgress button {
+  margin-left: auto;
+}
+.scopeGrid {
+  grid-template-columns: minmax(0, 1.52fr) minmax(280px, 1fr);
+  gap: 24px;
+}
+.factTools,
+.reader {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.factTools textarea {
+  min-height: 92px;
+  height: 92px;
+}
+.factTools h3 {
+  margin-top: 4px;
+}
+.factTools button,
+.previewSwitch button {
+  font-size: 14px;
+}
+.factTools .line {
+  gap: 4px;
+}
+.factNav button,
+.rangeModes button,
+.previewSwitch button {
+  border: 1px solid var(--border);
+  padding: 10px;
+  border-radius: 11px;
+}
+.factNav select {
+  flex: 1;
+  text-overflow: ellipsis;
+}
+.rangeModes button,
+.previewSwitch button {
+  flex: 1;
+  padding: 9px 2px;
+  gap: 5px;
+}
+.loreGrants label {
+  min-width: 106px;
+}
+.rangeModes button[aria-pressed="true"],
+.previewSwitch button[aria-pressed="true"] {
+  background: var(--faint);
+  border-color: #b9a3ff99;
+  color: var(--accent);
+}
+.reader {
+  padding: 20px;
+  border-radius: 18px;
+  background: linear-gradient(153deg, #38315788, #14142ade 75%);
+  border: 1px solid var(--border);
+}
+.reader h3 + small {
+  margin-top: -9px;
+}
+.readerPick {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.readerPick .avatar {
+  width: 38px;
+  height: 38px;
+}
+.readerPick select {
+  padding: 9px 6px;
+  font-size: 14px;
+}
+.seen {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  max-height: 44vh;
+  overflow: auto;
+}
+.seen > small {
+  display: block;
+  color: #a9dfdc;
+  margin: 4px 0 12px;
+}
+.factQuote {
+  padding: 6px 12px;
+  border-left: 2px solid #af9de5;
+  background: #c1adff0c;
+  margin-top: 9px;
+}
+.emptySeen {
+  color: var(--muted);
+}
+.scopeSummary {
+  border-block: 1px solid var(--border);
+  padding: 10px 0;
+  max-height: 128px;
+  overflow: auto;
+}
+.scopeSummary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  padding: 3px 0;
+}
+.scopeSummary b {
+  color: var(--accent);
+  font-weight: 500;
+  max-width: 52%;
+  flex: none;
+}
+.loreFilter input {
+  flex: 1;
+}
+.loreMain > .reader {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.loreMain > .reader .readerPick {
+  max-width: 440px;
+}
+@media (max-width: 1170px) {
+  .knowledge .loreWrap {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .loreMain {
+    padding: 22px;
+  }
+  .scopeGrid {
+    gap: 16px;
+  }
+  .rangeModes svg {
+    display: none;
+  }
+  .loreOwner {
+    padding: 14px 6px;
+    gap: 8px;
+  }
+  .loreOwner .avatar {
+    width: 38px;
+    height: 38px;
+  }
+}
+@media (max-width: 1030px) {
+  .knowledge .loreWrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .loreNav {
+    flex-direction: row;
+    align-items: center;
+    overflow: auto;
+    padding: 8px;
+    border-radius: 16px;
+  }
+  .loreNav button {
+    flex: none;
+    white-space: nowrap;
+    max-width: 190px;
+    font-size: 14px;
+    padding: 9px;
+  }
+  .loreNav h4,
+  .loreOwner,
+  .loreNav > small {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .scopeGrid,
+  .importMeta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scopeGrid .reader {
+    padding: 14px;
+  }
+  .knowledge .content > header {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .knowledge .content > header h1 {
+    font-size: 26px;
+  }
+  .knowledge .top {
+    padding: 14px 0;
+  }
+  .loreTabs {
+    gap: 6px;
+    justify-content: space-between;
+  }
+  .loreTabs button,
+  .rangeModes button {
+    font-size: 13px;
+    gap: 4px;
+  }
+  .loreMain {
+    padding: 16px;
+    gap: 14px;
+  }
+  .loreMain h2 {
+    font-size: 20px;
+  }
+  .loreMain .loreButtons {
+    gap: 8px;
+  }
+  .loreMain .btn,
+  .knowledge .top .btn,
+  .knowledge header .btn {
+    padding: 9px 12px;
+    font-size: 14px;
+    min-height: 38px;
+  }
+  .loreMain .line select {
+    max-width: 100%;
+  }
+  .loreMain .line > small {
+    max-width: 100%;
+  }
+  .examples {
+    gap: 10px;
+  }
+  .readerPick {
+    grid-template-columns: 32px minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .readerPick .avatar {
+    width: 32px;
+    height: 32px;
+  }
+  .loreGrants label {
+    min-width: 100px;
+  }
+  .loreMain .line > button {
+    max-width: 100%;
+  }
+  .loreMain textarea {
+    font-size: 15px;
+  }
+}
+.issueActions,
+.chatIdentity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.issueActions button,
+.logAction {
+  padding: 7px 12px;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--accent);
+}
+.issueActions button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #19192d;
+}
+.issueActions + textarea {
+  margin-top: 12px;
+}
+.diffRow details {
+  font-size: 13px;
+  margin: 8px 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.diffRow details p {
+  margin: 6px 0;
+}
+.loreStack .loreSample:has(.issueActions) {
+  max-height: none;
+}
+.chatIdentity h2 {
+  font:
+    40px/1 "EB Garamond",
+    serif;
+  overflow-wrap: anywhere;
+}
+.chatIdentity select {
+  color: #fcf9ff;
+  backdrop-filter: blur(16px);
+  border-color: #c9bbff88;
+  border-radius: 20px;
+  padding: 6px 12px;
+  background: #493567a8;
+  font-size: 16px;
+}
+.controls .chatIdentity small {
+  color: #e0dbf4;
+  font-size: 14px;
+  margin: 0;
+  text-shadow: 0 1px 4px #000;
+}
+.chatView .controls section {
+  bottom: 4.5%;
+  max-height: 76%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.chatView .controls section p {
+  margin-top: 12px;
+}
+.chatView .chatExtras:has(button:only-child) {
+  justify-content: flex-end;
+}
+.chatView .controls input {
+  min-width: 0;
+}
+@media (max-width: 760px) {
+  .dialogBody {
+    padding: 18px;
+  }
+  .dialogBody h2 {
+    font-size: 20px;
+  }
+  .dialogBody .loreButtons .btn,
+  .diffBody footer .btn {
+    padding: 8px 12px;
+    font-size: 14px;
+    min-height: 40px;
+  }
+  .diffBody footer {
+    flex-wrap: wrap;
+  }
+  .diffRow img {
+    width: 36px;
+    height: 48px;
+  }
+  .diffRow {
+    gap: 6px;
+  }
+  .chatIdentity h2 {
+    font-size: 32px;
+  }
+  .controls .chatIdentity small {
+    font-size: 12px;
+  }
+  .chatView .controls section {
+    max-height: 70%;
+  }
+  .chatView .chatExtras button {
+    font-size: 13px;
+  }
+  .workshop > header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px;
+  }
+  .workshop > header .btn {
+    font-size: 13px;
+    min-height: 36px;
+    padding: 0 7px;
+    gap: 4px;
+  }
+  .workshop > header .btn svg {
+    display: none;
+  }
+  .workshop .boardTools {
+    flex-direction: row;
+    left: 12px;
+    top: 12px;
+  }
+  .workshop .trayOpen {
+    right: 12px;
+    top: 12px;
+    font-size: 13px;
+  }
+  .workshop .blankDesk {
+    padding: 0 18px;
+  }
+  .workspaceName {
+    flex: 1 0 calc(100% - 120px);
+  }
+  .workspaceName small {
+    max-width: 100%;
+  }
+  .boardState {
+    display: none;
+  }
+  .workshop .inbox {
+    position: absolute;
+    right: 0;
+    top: 0;
+    height: 100%;
+    z-index: 8;
+  }
+  .workshop .desk {
+    position: relative;
+  }
+}
+.chatView .controls .echo {
+  position: static;
+  width: fit-content;
+  margin-bottom: 14px;
+}
+@media (max-width: 500px) {
+  .chatView .controls header .round {
+    font-size: 12px;
+    padding: 5px 8px;
+    gap: 4px;
+    min-height: 35px;
+  }
+  .chatView .controls header .round svg {
+    width: 15px;
+  }
+}
+@media (max-width: 760px) {
+  .chat .toast:not(.warn) {
+    top: 106px;
+    max-width: 94%;
+    white-space: nowrap;
+  }
+  .loreMain textarea.loreText {
+    min-height: 150px;
+  }
+  .importMeta {
+    gap: 10px;
+  }
+}
+.loreMain label.loreFilter {
+  display: flex;
+  align-items: center;
+}
+.logAction + .logAction {
+  margin-left: 6px;
+}

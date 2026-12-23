@@ -44,7 +44,8 @@ export const categories = {
 };
 export const fields = {
   name: "角色名",
-  role: "称号",
+  role: "身份 / 称号",
+  voice: "说话方式",
   age: "年龄",
   personality: "性格",
   appearance: "外貌",
@@ -65,10 +66,23 @@ export function changeEra(c, values) {
     eras: c.eras.map((e) => (e.id === c.era ? { ...e, ...values } : e)),
   };
 }
-export function revision(c, data, title) {
+export function revision(c, data, title, known = undefined, decisions = {}) {
+  const prior = period(c).versions[0];
+  const inherited = Object.fromEntries(
+    Object.entries(prior.known || {}).filter(
+      ([key]) => data[key] === prior.data[key],
+    ),
+  );
   return changeEra(c, {
     versions: [
-      { id: uid(), time: Date.now(), title, data },
+      {
+        id: uid(),
+        time: Date.now(),
+        title,
+        data,
+        decisions,
+        known: known ?? inherited,
+      },
       ...period(c).versions,
     ],
   });
@@ -80,7 +94,13 @@ export function createEra(label, data, look = 0, desc = "") {
     look,
     desc,
     versions: [
-      { id: uid(), title: "创建" + label + "档案", time: Date.now(), data },
+      {
+        id: uid(),
+        known: {},
+        title: "创建" + label + "档案",
+        time: Date.now(),
+        data,
+      },
     ],
   };
 }
@@ -100,15 +120,8 @@ export function createCharacter(data, cover, looks) {
   };
 }
 export function archive(c, idea) {
-  const d = profile(c),
-    k = categories[idea.cat];
-  let next = revision(
-    c,
-    { ...d, [k]: [d[k], idea.content].filter(Boolean).join("\n") },
-    "归档灵感 · " + idea.title,
-  );
   return {
-    ...next,
+    ...c,
     ideas: [
       { ...idea, archived: period(c).label },
       ...c.ideas.filter((i) => i.id !== idea.id),
@@ -251,6 +264,11 @@ export function seed() {
     const d = {
       name,
       role: titles[i],
+      voice: [
+        "话少，关心人时总说麻烦。",
+        "谨慎，习惯先讲细节。",
+        "热情，总爱追问。",
+      ][i % 3],
       world: ["月港纪事", "雾林之书", "群岛来信"][Math.floor(i / 3)],
       age: ["19", "22", "20", "23", "25", "21", "27", "18", "24"][i],
       personality: [
@@ -305,6 +323,7 @@ export function seed() {
       tile: i >= 3 ? i - 3 : null,
     };
     c.pics = samplePictures(c.id);
+    c.eras[0].versions[0].known = { ...d };
     if (i) return c;
     let teen = createEra(
       "少年期",
@@ -317,6 +336,7 @@ export function seed() {
       },
       1,
     );
+    teen.versions[0].known = { ...teen.versions[0].data };
     let adult = createEra("成年期", d);
     let earlier = {
       ...d,
@@ -331,6 +351,7 @@ export function seed() {
     ].map((data, k) => ({
       id: uid(),
       data,
+      known: { ...data },
       title: [
         "更新角色经历",
         "调整斗篷与发饰",
@@ -379,6 +400,15 @@ export function seed() {
       fav: true,
       ideas,
       chat,
+      rooms: {
+        [adult.id]: {
+          messages: chat,
+          memories: [],
+          corrections: [],
+          draft: "",
+          sessions: [],
+        },
+      },
     };
   });
 }

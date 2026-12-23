@@ -13,7 +13,7 @@ import {
   ImagePlus,
 } from "lucide-react";
 import { svg, profile } from "./model";
-export const dbRequest = indexedDB.open("ocverse-v1", 1);
+export const dbRequest = indexedDB.open("ocverse-v2-demo", 1);
 dbRequest.onupgradeneeded = () => dbRequest.result.createObjectStore("app");
 export const context = createContext(null);
 export const useApp = () => useContext(context);

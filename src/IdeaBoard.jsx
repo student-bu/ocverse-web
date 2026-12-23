@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { Avatar, Modal, useApp } from "./Common";
 import { useDraft } from "./Drafts";
-import { uid } from "./model";
+import { uid, archive } from "./model";
 import { topics, colors, worldPoint, zoomAt, proposed } from "./boardModel";
 import { FusionShow, FusionPreview } from "./Fusion";
 
@@ -143,10 +143,16 @@ export function IdeaBoard() {
     [preview, inspect] = useState(null),
     [stage, step] = useState("edit"),
     [queue, prepare] = useState([]),
-    [tray, toggle] = useState(true),
+    [tray, toggle] = useState(() => !matchMedia("(max-width: 760px)").matches),
     [loading, busy] = useState(false);
   const editing = stage === "edit",
-    pending = c.ideas.filter((n) => !n.archived);
+    pending = c.ideas.filter((n) => !n.written);
+  useEffect(() => {
+    const compact = matchMedia("(max-width: 760px)");
+    const adapt = () => toggle(!compact.matches);
+    compact.addEventListener("change", adapt);
+    return () => compact.removeEventListener("change", adapt);
+  }, []);
   const showTray = tray && pending.length > 0;
   const locked = !editing || draft.loading || !!preview;
   function saveNodes(fn) {
@@ -346,9 +352,37 @@ export function IdeaBoard() {
       })),
     });
   }
-  function fuse() {
+  async function fuse() {
     const list = proposed(nodes);
     if (!list.length) return toast("先在便签写下内容，或添加一张图片");
+    // Even a cancelled preview leaves a recoverable source in the library.
+    let next = c;
+    for (const item of list) {
+      const original = c.ideas.find((i) => i.id === item.source);
+      if (original?.written) return toast("部分素材已写入，请移除对应便签");
+      item.source = original?.id || item.id;
+      if (!original?.archived)
+        next = archive(
+          next,
+          original || {
+            id: item.source,
+            cat:
+              item.tag === "外貌" || item.tag === "性格" ? item.tag : "故事线",
+            title: item.title || item.text.slice(0, 24) || "图片素材",
+            content: item.text,
+            src: item.src,
+          },
+        );
+    }
+    if (next !== c) {
+      const updated = nodes.map((n) => {
+        const r = list.find((a) => a.id === n.id);
+        return r ? { ...n, source: r.source } : n;
+      });
+      const receipt = draft.stage({ nodes: updated });
+      if (!(await update(next, receipt))) return;
+      receipt.accept();
+    }
     prepare(list);
     step("show");
   }
@@ -381,6 +415,9 @@ export function IdeaBoard() {
           </small>
         </div>
         <div className="boardState">{draft.notice}</div>
+        <button className="btn" onClick={() => open("knowledge")}>
+          导入资料
+        </button>
         <button className="btn" onClick={() => open("library")}>
           <Library size={17} />
           灵感列表
@@ -391,7 +428,7 @@ export function IdeaBoard() {
           onClick={fuse}
         >
           <Sparkles size={17} />
-          融合至设定 {nodes.length > 0 && <span>{nodes.length}</span>}
+          预览设定改动 {nodes.length > 0 && <span>{nodes.length}</span>}
         </button>
       </header>
       <div className="desk">
@@ -527,7 +564,7 @@ export function IdeaBoard() {
               onClick={() => toggle(true)}
             >
               <PanelRight size={15} />
-              待归档 · {pending.length}
+              可用素材 · {pending.length}
             </button>
           )}
           {stage === "show" && (
@@ -543,7 +580,7 @@ export function IdeaBoard() {
         {showTray && (
           <aside inert={!editing} className="inbox">
             <h3 className="line">
-              待归档 · {pending.length}
+              可用素材 · {pending.length}
               <button aria-label="折叠待归档" onClick={() => toggle(false)}>
                 <PanelRight size={17} />
               </button>
@@ -554,7 +591,8 @@ export function IdeaBoard() {
                 className="sourceIdea"
                 key={n.id}
                 disabled={draft.loading || nodes.some((a) => a.source === n.id)}
-                onClick={() =>
+                onClick={() => {
+                  if (matchMedia("(max-width: 760px)").matches) toggle(false);
                   add([
                     {
                       source: n.id,
@@ -563,11 +601,14 @@ export function IdeaBoard() {
                       title: n.title,
                       src: n.src,
                     },
-                  ])
-                }
+                  ]);
+                }}
               >
                 {n.src && <img src={n.src} alt="" />}
-                <span>{n.title}</span>
+                <span>
+                  {n.archived ? "" : "待归档 · "}
+                  {n.title}
+                </span>
                 <Plus size={16} />
               </button>
             ))}

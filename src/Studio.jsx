@@ -1,3 +1,7 @@
+import { LinkReader } from "./ImportSource";
+import { Review } from "./Review";
+import { copyIdea, current } from "./lore";
+import { FusionPreview } from "./Fusion";
 import { hasTransparentBackground } from "./transparent";
 import { useDraft } from "./Drafts";
 import React, { useState, useEffect } from "react";
@@ -39,12 +43,15 @@ import {
 export function Editor() {
   const { page, all, arg, c, d, look, update, open, toast } = useApp(),
     fresh = page === "create";
+  const [review, inspect] = useState(null);
+  const choices = React.useRef({});
   const draft = useDraft(fresh ? "create" : "profile:" + c.id + ":" + c.era, {
     form: fresh
       ? {
           name: "",
           world: "月港纪事",
           role: "",
+          voice: "",
           age: "",
           appearance: "",
           personality: "",
@@ -78,6 +85,9 @@ export function Editor() {
       return toast("同一世界观已有这个名字，请修改或关闭冲突检查");
     if (check && data.age && !/^\d+$/.test(data.age))
       return toast("年龄请填写数字，特殊设定可关闭冲突检查");
+    inspect(data);
+  }
+  async function commit(grant, data, decisions) {
     const changed = Object.keys(fields)
       .filter((k) => d[k] !== data[k])
       .map((k) => fields[k]);
@@ -104,11 +114,24 @@ export function Editor() {
           l === look ? { ...l, image: cover, fit: "full", tile: null } : l,
         );
       if (changed.length)
-        next = revision(next, data, "更新" + changed.join("、"));
+        next = revision(
+          next,
+          data,
+          "更新" + changed.join("、"),
+          undefined,
+          decisions,
+        );
     }
-    if (!(await update(next))) return;
+    if (grant) {
+      const version = current(next);
+      if (fresh) version.known = { ...data };
+      else if (changed.length)
+        for (const k of Object.keys(fields))
+          if (data[k] !== d[k]) version.known[k] = data[k];
+    }
+    if (!(await update(next))) return false;
     draft.clear();
-    go("detail", next.id);
+    go(arg?.startsWith("chat-") ? "chat" : "detail", next.id);
     toast(fresh ? "角色已创建" : "设定已保存");
   }
   return (
@@ -118,6 +141,16 @@ export function Editor() {
       action={draft.notice}
       back={fresh ? "home" : "detail"}
     >
+      {review && (
+        <Review
+          c={c}
+          data={review}
+          fresh={fresh}
+          cache={choices}
+          close={() => inspect(null)}
+          done={commit}
+        />
+      )}
       <form onSubmit={submit} className="split editor">
         <div className="coverPanel panel">
           <Art src={cover} tile={tile} alt={form.name} />
@@ -133,12 +166,13 @@ export function Editor() {
           <div className="fieldGrid">
             {Object.entries(fields).map(([k, label]) => {
               let attrs = {
-                value: form[k],
+                value: form[k] || "",
                 required: k === "name" || k === "world",
-                autoFocus: k === (arg || "name"),
+                autoFocus: k === (arg?.replace(/^chat-/, "") || "name"),
                 onChange: (e) => set({ ...form, [k]: e.target.value }),
                 placeholder: "填写" + label,
                 maxLength: {
+                  voice: 600,
                   age: 5,
                   name: 24,
                   role: 48,
@@ -175,7 +209,7 @@ export function Editor() {
                 checked={check}
                 onChange={() => toggle(!check)}
               />
-              保存时检查设定冲突
+              检查重名和年龄格式
             </label>
             <button
               type="button"
@@ -209,25 +243,40 @@ function Category({ value, onChange }) {
   );
 }
 function archiveNotice(toast, c, idea) {
-  const field = categories[idea.cat];
-  toast("已写入" + period(c).label + " · " + fields[field], () =>
-    go("detail", c.id, "read-" + field),
-  );
+  toast("已存入 " + profile(c).name + " 的素材库，设定未变");
 }
 export function Ideas() {
-  const { c, d, open, update, toast, era } = useApp();
-  const [tab, set] = useState("待归档"),
+  const { c, d, open, update, toast, era, all, arg } = useApp();
+  const [preview, inspect] = useState(null),
+    [copy, duplicate] = useState(null);
+  const [target, sendTo] = useState("");
+  const copying = React.useRef(false);
+  async function sendCopy() {
+    const who = all.find((x) => x.id === target);
+    if (!who || who.id === c.id || copying.current) return;
+    copying.current = true;
+    if (await update(archive(who, copyIdea(copy)))) {
+      toast("独立副本已存入 " + profile(who).name + " 的素材库");
+      duplicate(null);
+    }
+    copying.current = false;
+  }
+  const [tab, set] = useState(arg === "saved" ? "素材库" : "待归档"),
     [recent, sort] = useState(true);
   const filtered = (t) =>
     c.ideas.filter(
       (i) =>
         t === "全部灵感" ||
+        (t === "素材库" && i.archived) ||
         (t === "待归档" ? !i.archived : t === i.cat && i.archived),
     );
   const items = filtered(tab);
   if (!recent) items.reverse();
   async function save(i) {
-    if (await update(archive(c, i))) archiveNotice(toast, c, i);
+    if (await update(archive(c, i))) {
+      archiveNotice(toast, c, i);
+      set("素材库");
+    }
   }
   return (
     <Page
@@ -240,6 +289,57 @@ export function Ideas() {
         </button>
       }
     >
+      {preview && (
+        <FusionPreview
+          items={[
+            {
+              id: uid(),
+              keep: true,
+              source: preview.id,
+              tag: preview.cat === "故事线" ? "背景" : preview.cat,
+              text: preview.content,
+              title: preview.title,
+              src: preview.src,
+            },
+          ]}
+          cancel={() => inspect(null)}
+          complete={async (next) => {
+            if (await update(next)) {
+              inspect(null);
+              return true;
+            }
+            return false;
+          }}
+        />
+      )}
+      {copy && (
+        <Modal title="复制到另一角色" close={() => duplicate(null)}>
+          <div className="loreStack">
+            <p>每个角色独立保存，后续编辑互不影响。</p>
+            <select
+              aria-label="目标角色"
+              value={target}
+              onChange={(e) => sendTo(e.target.value)}
+            >
+              <option value="">选择角色</option>
+              {all
+                .filter((a) => a.id !== c.id)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {profile(a).name}
+                  </option>
+                ))}
+            </select>
+            <button
+              className="btn primary"
+              disabled={!target}
+              onClick={sendCopy}
+            >
+              保存独立副本
+            </button>
+          </div>
+        </Modal>
+      )}
       <div className="split ideasGrid">
         <aside className="panel ideaTabs">
           <div className="owner">
@@ -249,7 +349,7 @@ export function Ideas() {
               <small>{d.role}</small>
             </div>
           </div>
-          {["待归档", "全部灵感", ...cats].map((t) => (
+          {["待归档", "素材库", "全部灵感", ...cats].map((t) => (
             <button
               className={t === tab ? "chosen" : ""}
               key={t}
@@ -261,7 +361,7 @@ export function Ideas() {
           ))}
           <div className="hint">
             <Sparkles size={20} />
-            <p>确认后才会写入 {d.name} 的档案。你也可以更改分类。</p>
+            <p>归档只存素材，预览并确认后才会写入 {d.name} 的设定。</p>
           </div>
         </aside>
         <div className="ideas">
@@ -287,9 +387,57 @@ export function Ideas() {
                 <p>{i.content}</p>
                 <div className="line">
                   {i.archived ? (
-                    <small>
-                      已归入{i.archived} · {i.topic || i.cat}
-                    </small>
+                    <>
+                      <small>
+                        {i.written ? "已写入" + i.archived : "素材库"} ·{" "}
+                        {i.topic || i.cat}
+                      </small>
+                      <button
+                        className="btn"
+                        onClick={() => {
+                          sendTo("");
+                          duplicate(i);
+                        }}
+                      >
+                        复制给…
+                      </button>
+                      {!i.written && (
+                        <>
+                          <button
+                            className="btn"
+                            onClick={() => open("idea", i.id)}
+                          >
+                            编辑
+                          </button>
+                          <button
+                            className="btn"
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  "只删除 " +
+                                    d.name +
+                                    " 的这份素材？其他角色的副本不受影响。",
+                                )
+                              )
+                                update({
+                                  ...c,
+                                  ideas: c.ideas.filter((a) => a.id !== i.id),
+                                });
+                            }}
+                          >
+                            删除素材
+                          </button>
+                          <button
+                            className="btn primary"
+                            disabled={!i.content.trim() && !i.src}
+                            title="需要正文或图片。链接请先编辑并读取正文"
+                            onClick={() => inspect(i)}
+                          >
+                            预览设定改动
+                          </button>
+                        </>
+                      )}
+                    </>
                   ) : (
                     <>
                       <Category
@@ -318,7 +466,7 @@ export function Ideas() {
                   )}
                   {!i.archived && (
                     <button className="btn primary" onClick={() => save(i)}>
-                      确认归档
+                      存入素材库
                     </button>
                   )}
                 </div>
@@ -335,11 +483,12 @@ function lookOf(c) {
 }
 export function IdeaForm() {
   const { open, c, arg, look, update, toast } = useApp(),
-    old = c.ideas.find((i) => i.id === arg && !i.archived);
+    old = c.ideas.find((i) => i.id === arg && !i.written);
+  const sending = React.useRef(false);
   const draft = useDraft("idea:" + c.id + ":" + c.era + ":" + (arg || "new"), {
     title: old?.title || "",
     content: old?.content || "",
-    src: old?.src || look.scene,
+    src: old?.src || "",
     link: old?.link || "",
     add: !!old?.link,
     cat: old?.cat || "",
@@ -359,9 +508,12 @@ export function IdeaForm() {
       : "故事线";
   async function submit(e) {
     e.preventDefault();
-    if (!title.trim() || !content.trim()) return toast("请填写灵感标题和内容");
+    if (!title.trim() || !(content.trim() || src || (add && link.trim())))
+      return toast("请填写标题，并添加文字、图片或链接");
     if (add && link && !/^https?:\/\//i.test(link.trim()))
       return toast("仅支持 http 或 https 链接");
+    if (sending.current) return;
+    sending.current = true;
     const idea = {
       title: title.trim(),
       content: content.trim(),
@@ -370,17 +522,19 @@ export function IdeaForm() {
       id: old?.id || uid(),
       link: add ? link.trim() : "",
     };
-    const arch = e.nativeEvent.submitter?.value === "yes";
+    const arch = old?.archived || e.nativeEvent.submitter?.value === "yes";
     if (
       !(await update(
         arch
           ? archive(c, idea)
           : { ...c, ideas: [idea, ...c.ideas.filter((i) => i.id !== idea.id)] },
       ))
-    )
+    ) {
+      sending.current = false;
       return;
+    }
     draft.clear();
-    open("library");
+    open("library", arch ? "saved" : "");
     if (arch) archiveNotice(toast, c, idea);
     else toast("已存入待归档");
   }
@@ -392,7 +546,7 @@ export function IdeaForm() {
     >
       <form onSubmit={submit} className="split newIdea">
         <section className="panel padded">
-          <Art src={src} className="ideaCover" alt="素材预览" />
+          <Art src={src || look.scene} className="ideaCover" alt="素材预览" />
           <div className="line">
             <Upload onChange={setSrc}>
               <ImagePlus size={18} />
@@ -404,13 +558,20 @@ export function IdeaForm() {
             </button>
           </div>
           {add && (
-            <input
-              aria-label="素材链接"
-              type="url"
-              value={link}
-              onChange={(e) => setLink(e.target.value)}
-              placeholder="https://…"
-            />
+            <>
+              <input
+                aria-label="素材链接"
+                type="url"
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://…"
+              />
+              <LinkReader
+                key={link}
+                url={link}
+                onRead={(v) => setText([content, v].filter(Boolean).join("\n"))}
+              />
+            </>
           )}
         </section>
         <section className="panel padded formFields">
@@ -427,9 +588,8 @@ export function IdeaForm() {
           <label>
             内容
             <textarea
-              required
               value={content}
-              maxLength={1200}
+              maxLength={500000}
               onChange={(e) => setText(e.target.value)}
               placeholder="记下刚才闪过的想法…"
             />
@@ -437,10 +597,7 @@ export function IdeaForm() {
           <div className="hint line">
             <div>
               <h3>建议分类 · {suggestion}</h3>
-              <small>
-                归档后会补充到当前时期的{fields[categories[cat || suggestion]]}
-                。
-              </small>
+              <small>只存到 {profile(c).name} 的素材库，正式设定不变。</small>
             </div>
             <Category value={cat || suggestion} onChange={setCat} />
           </div>
@@ -452,11 +609,13 @@ export function IdeaForm() {
             >
               取消
             </button>
-            <button className="btn" value="no">
-              暂存到待归档
-            </button>
+            {!old?.archived && (
+              <button className="btn" value="no">
+                先存到收件箱
+              </button>
+            )}
             <button className="btn primary" value="yes">
-              确认归档
+              存入素材库
             </button>
           </footer>
         </section>
@@ -701,6 +860,10 @@ export function NewEra() {
       src.look,
       desc.trim(),
     );
+    item.versions[0].known = {
+      ...src.versions[0].known,
+      age: item.versions[0].data.age,
+    };
     update({ ...c, eras: [...c.eras, item] });
     open("eras");
     toast("新时期已创建，可随时设为生效时期");

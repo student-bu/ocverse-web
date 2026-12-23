@@ -39,14 +39,19 @@ test("跨时期切换不覆盖原来的立绘和版本", () => {
   assert.deepEqual(profile(restored), before);
   assert.equal(period(restored).versions[1].data.age, "27");
 });
-test("归档只更新选中角色的目标字段，保留历史和其他草稿", () => {
+test("归档只更新素材库，保持生效设定、版本、分享和其他草稿不变", () => {
   let [c] = seed(),
     i = c.ideas[0];
   let updated = archive(c, i);
-  assert(profile(updated).story.endsWith(i.content));
+  assert.equal(profile(updated), profile(c));
+  assert.equal(period(updated).versions, period(c).versions);
+  assert.equal(archive(updated, i).ideas.length, c.ideas.length);
+  assert(
+    !snapshot(updated, [updated], [1, 1, 0, 1, 1]).story.includes(i.content),
+  );
   assert.equal(profile(updated).appearance, profile(c).appearance);
   assert.equal(updated.ideas.filter((z) => !z.archived).length, 2);
-  assert.equal(period(updated).versions[1].data.story, profile(c).story);
+  assert.equal(updated.ideas[0].archived, period(c).label);
   assert.equal(c.ideas.filter((z) => !z.archived).length, 3);
 });
 test("分享快照只包含勾选的字段，不含对话和历史", () => {
